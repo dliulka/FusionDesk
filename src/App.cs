@@ -21,7 +21,7 @@ namespace FusionDesk
             {
                 if (!created)
                 {
-                    if (!fromTask) MessageBox.Show("FusionDesk уже запущен — значок в трее.", "FusionDesk");
+                    if (!fromTask) MessageBox.Show("FusionDesk is already running — its icon is in the tray.", "FusionDesk");
                     return;
                 }
                 if (watchdog && StoppedByUser()) return;
@@ -96,17 +96,6 @@ namespace FusionDesk
         readonly System.Windows.Forms.Timer sysTimer = new System.Windows.Forms.Timer();
         ContextMenuStrip mainMenu;
 
-        /// <summary>The language the menu was built in: the menu is built again when the language in use changes.</summary>
-        string menuLang;
-
-        /// <summary>The choices of the language submenu: the value of the setting and the text of the choice.</summary>
-        static readonly string[][] LanguageChoices =
-        {
-            new[] { "auto", "Как в Windows" },
-            new[] { "ru", "Русский" },
-            new[] { "en", "English" },
-        };
-
         /// <summary>The choices of the island submenus: each one's setting, default and value, so that the one in use is marked.</summary>
         readonly List<ToolStripMenuItem> islandChoices = new List<ToolStripMenuItem>();
         class IslandChoiceTag { public string Key; public int Def, Value; }
@@ -116,7 +105,6 @@ namespace FusionDesk
         public FusionContext()
         {
             settings = Settings.Load();
-            Loc.Refresh(settings.Get("ui.language", "auto"));   // before the island and the menu, which draw in this language
             Program.Info("SETTINGS", settings.Count + " settings" + (settings.Restored ? ", restored from the backup" : "") +
                 (settings.UsedDefaults ? ", defaults" : "") + (PhotoFileExists(settings) ? ", photo yes" : ", photo no"));
             SysMonitor.Update();
@@ -144,10 +132,6 @@ namespace FusionDesk
                 SysMonitor.Update();
                 foreach (var w in widgets) if (w.Visible) w.RenderNow();
                 if (settings.GetBool("bar.hide", true)) SystemBar.Enforce();
-                // the language: "as in Windows" follows the display language every second. The island draws at once;
-                // the menu is built again as soon as it is closed, so that it is never replaced while it is open.
-                if (Loc.Refresh(settings.Get("ui.language", "auto"))) island.LanguageChanged();
-                if (Loc.Lang != menuLang && !mainMenu.Visible) RebuildMenu();
             };
             sysTimer.Start();
 
@@ -166,10 +150,10 @@ namespace FusionDesk
             tray.Visible = true;
             if (settings.UsedDefaults)
             {
-                tray.Text = Loc.T("FusionDesk: настройки по умолчанию");
-                tray.ShowBalloonTip(8000, Loc.T("Настройки не найдены"), Loc.T("Файла настроек нет, и резервной копии тоже. Программа запущена с настройками по умолчанию."), ToolTipIcon.Warning);
+                tray.Text = "FusionDesk: default settings";
+                tray.ShowBalloonTip(8000, "Settings not found", "There is no settings file and no backup. The program has started with the default settings.", ToolTipIcon.Warning);
             }
-            else tray.ShowBalloonTip(2500, Loc.T("FusionDesk запущен"), Loc.T("Панель задач, виджеты и Dynamic Island. Настройки — правый клик по значку."), ToolTipIcon.Info);
+            else tray.ShowBalloonTip(2500, "FusionDesk is running", "Taskbar, widgets and Dynamic Island. Settings: right-click the icon.", ToolTipIcon.Info);
         }
 
         ContextMenuStrip BuildMenu()
@@ -180,7 +164,7 @@ namespace FusionDesk
             menu.Items.Add(new ToolStripSeparator());
 
             // ---- Bottom taskbar: hidden by default, the island replaces it ----
-            var barHide = new ToolStripMenuItem("Скрыть нижнюю панель Windows (вместо неё островок)");
+            var barHide = new ToolStripMenuItem("Hide the Windows bottom bar (the island replaces it)");
             barHide.Click += delegate
             {
                 bool hide = !settings.GetBool("bar.hide", true);
@@ -191,8 +175,8 @@ namespace FusionDesk
             menu.Items.Add(new ToolStripSeparator());
 
             // ---- Taskbar ----
-            var tb = new ToolStripMenuItem("Панель задач");
-            var tbOn = new ToolStripMenuItem("Включить стилизацию");
+            var tb = new ToolStripMenuItem("Taskbar");
+            var tbOn = new ToolStripMenuItem("Turn on styling");
             tbOn.Click += delegate
             {
                 bool on = !settings.GetBool("taskbar.enabled", true);
@@ -212,9 +196,9 @@ namespace FusionDesk
             }
             tb.DropDownItems.Add(new ToolStripSeparator());
 
-            var maxMenu = new ToolStripMenuItem("Когда окно развёрнуто");
+            var maxMenu = new ToolStripMenuItem("When a window is maximised");
             var maxItems = new List<ToolStripMenuItem>();
-            var same = new ToolStripMenuItem("Как обычно") { Tag = "same" };
+            var same = new ToolStripMenuItem("As usual") { Tag = "same" };
             same.Click += delegate { taskbar.MaxMode = "same"; };
             maxItems.Add(same); maxMenu.DropDownItems.Add(same);
             for (int i = 0; i < TaskbarManager.Modes.Length; i++)
@@ -226,14 +210,14 @@ namespace FusionDesk
             }
             tb.DropDownItems.Add(maxMenu);
 
-            var color = new ToolStripMenuItem("Цвет оттенка…");
+            var color = new ToolStripMenuItem("Tint colour…");
             color.Click += delegate
             {
                 using (var dlg = new ColorDialog { FullOpen = true, Color = Color.FromArgb(255, taskbar.Tint) })
                     if (dlg.ShowDialog() == DialogResult.OK) taskbar.Tint = Color.FromArgb(taskbar.Tint.A, dlg.Color);
             };
             tb.DropDownItems.Add(color);
-            var opacity = new ToolStripMenuItem("Непрозрачность оттенка");
+            var opacity = new ToolStripMenuItem("Tint opacity");
             var opItems = new List<ToolStripMenuItem>();
             foreach (int pct in new[] { 0, 10, 25, 50, 75, 100 })
             {
@@ -246,7 +230,7 @@ namespace FusionDesk
             menu.Items.Add(tb);
 
             // ---- Widgets ----
-            var wm = new ToolStripMenuItem("Виджеты");
+            var wm = new ToolStripMenuItem("Widgets");
             var widgetItems = new List<ToolStripMenuItem>();
             foreach (var w in widgets)
             {
@@ -260,10 +244,10 @@ namespace FusionDesk
                 widgetItems.Add(it); wm.DropDownItems.Add(it);
             }
             wm.DropDownItems.Add(new ToolStripSeparator());
-            var lockIt = new ToolStripMenuItem("Заблокировать позиции");
+            var lockIt = new ToolStripMenuItem("Lock positions");
             lockIt.Click += delegate { settings.SetBool("widgets.locked", !settings.GetBool("widgets.locked", false)); };
             wm.DropDownItems.Add(lockIt);
-            var reset = new ToolStripMenuItem("Сбросить расположение");
+            var reset = new ToolStripMenuItem("Reset layout");
             reset.Click += delegate
             {
                 var wa = Screen.PrimaryScreen.WorkingArea;
@@ -288,24 +272,24 @@ namespace FusionDesk
                 island.SetEnabled(on);
             };
             menu.Items.Add(isl);
-            var islSys = new ToolStripMenuItem("Нагрузка в островке");
+            var islSys = new ToolStripMenuItem("System load in the island");
             islSys.Click += delegate { island.ShowSystem = !island.ShowSystem; };
             menu.Items.Add(islSys);
-            var winKey = new ToolStripMenuItem("Клавиша Win открывает меню островка");
+            var winKey = new ToolStripMenuItem("The Win key opens the island's menu");
             winKey.Click += delegate { island.WinKeyMenu = !island.WinKeyMenu; };
             menu.Items.Add(winKey);
 
             // the island's height, its distance from the top and its shift: saved in settings, applied at once
-            var islPos = new ToolStripMenuItem("Положение и высота островка");
-            islPos.DropDownItems.Add(IslandChoice("Высота", "island.height", 34, new[] { 26, 34, 42, 50 },
-                new[] { "26 px", "34 px (как было)", "42 px", "50 px" }));
-            islPos.DropDownItems.Add(IslandChoice("Отступ сверху", "island.top", 6, new[] { 0, 6, 16, 30 },
-                new[] { "0 px (у края)", "6 px (как было)", "16 px", "30 px" }));
-            islPos.DropDownItems.Add(IslandChoice("Сдвиг по горизонтали", "island.shift", 0, new[] { -200, 0, 200 },
-                new[] { "Левее", "По центру (как было)", "Правее" }));
+            var islPos = new ToolStripMenuItem("Island position and height");
+            islPos.DropDownItems.Add(IslandChoice("Height", "island.height", 34, new[] { 26, 34, 42, 50 },
+                new[] { "26 px", "34 px (as before)", "42 px", "50 px" }));
+            islPos.DropDownItems.Add(IslandChoice("Top margin", "island.top", 6, new[] { 0, 6, 16, 30 },
+                new[] { "0 px (at the edge)", "6 px (as before)", "16 px", "30 px" }));
+            islPos.DropDownItems.Add(IslandChoice("Horizontal shift", "island.shift", 0, new[] { -200, 0, 200 },
+                new[] { "Left", "Centred (as before)", "Right" }));
             menu.Items.Add(islPos);
 
-            var accent = new ToolStripMenuItem("Цвет акцента…");
+            var accent = new ToolStripMenuItem("Accent colour…");
             accent.Click += delegate
             {
                 using (var dlg = new ColorDialog { FullOpen = true, Color = settings.GetColor("accent", Color.FromArgb(255, 90, 200, 250)) })
@@ -317,35 +301,17 @@ namespace FusionDesk
             };
             menu.Items.Add(accent);
 
-            // ---- Language: as in Windows (the default), or Russian or English by hand. The island's RU / EN chips set the same value.
-            var langMenu = new ToolStripMenuItem("Язык");
-            var langItems = new List<ToolStripMenuItem>();
-            foreach (string[] choice in LanguageChoices)
-            {
-                string value = choice[0];
-                var it = new ToolStripMenuItem(choice[1]) { Tag = value };
-                it.Click += delegate
-                {
-                    settings.Set("ui.language", value);
-                    Loc.Refresh(value);
-                    island.LanguageChanged();   // the menu itself is built again when it is closed
-                };
-                langItems.Add(it);
-                langMenu.DropDownItems.Add(it);
-            }
-            menu.Items.Add(langMenu);
-
             menu.Items.Add(new ToolStripSeparator());
-            var autostart = new ToolStripMenuItem("Запускать вместе с Windows");
+            var autostart = new ToolStripMenuItem("Start with Windows");
             autostart.Click += delegate { SetAutostart(!autostartOn); };
             menu.Items.Add(autostart);
-            menu.Items.Add("Папка настроек", null, delegate
+            menu.Items.Add("Settings folder", null, delegate
             {
                 System.IO.Directory.CreateDirectory(Settings.Dir);
                 System.Diagnostics.Process.Start("explorer.exe", Settings.Dir);
             });
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Выход", null, delegate { Quit(); });
+            menu.Items.Add("Exit", null, delegate { Quit(); });
 
             menu.Opening += delegate
             {
@@ -368,32 +334,8 @@ namespace FusionDesk
                 }
                 autostart.Checked = autostartOn;
                 barHide.Checked = settings.GetBool("bar.hide", true);
-                foreach (var it in langItems) it.Checked = (string)it.Tag == settings.Get("ui.language", "auto");
             };
-            menuLang = Loc.Lang;
-            Localise(menu.Items);   // the texts above are Russian: they are the keys of the translation
             return menu;
-        }
-
-        /// <summary>Builds the menu again in the language in use. The tray and the island take the new menu; the old one is disposed.</summary>
-        void RebuildMenu()
-        {
-            ContextMenuStrip old = mainMenu;
-            islandChoices.Clear();
-            mainMenu = BuildMenu();
-            tray.ContextMenuStrip = mainMenu;
-            old.Dispose();
-        }
-
-        /// <summary>Puts the texts of a menu into the language in use: the Russian text is the key of its translation.</summary>
-        static void Localise(ToolStripItemCollection items)
-        {
-            foreach (ToolStripItem item in items)
-            {
-                item.Text = Loc.T(item.Text);
-                var group = item as ToolStripDropDownItem;
-                if (group != null) Localise(group.DropDownItems);
-            }
         }
 
         /// <summary>Whether the logon task exists. Read once at start and changed only by SetAutostart (no process per menu opening).</summary>

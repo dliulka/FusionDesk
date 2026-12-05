@@ -14,7 +14,7 @@ namespace FusionDesk
     class TaskbarManager
     {
         public static readonly string[] Modes = { "normal", "clear", "tint", "blur", "acrylic" };
-        public static readonly string[] ModeNames = { "Обычная (Windows)", "Прозрачная", "Цветная", "Размытие", "Акрил" };
+        public static readonly string[] ModeNames = { "Normal (Windows)", "Transparent", "Coloured", "Blur", "Acrylic" };
 
         readonly Settings s;
         readonly Timer timer = new Timer();

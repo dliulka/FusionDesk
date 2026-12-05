@@ -42,7 +42,7 @@ namespace FusionDeskSetup
             string staging = Path.Combine(Path.GetTempPath(), "FusionDeskSetup-" + Guid.NewGuid().ToString("N"));
             try
             {
-                say("Установка: программа в " + opt.Dir + ", настройки в " + opt.SettingsDir);
+                say("Installing: the program to " + opt.Dir + ", settings to " + opt.SettingsDir);
                 Directory.CreateDirectory(staging);
                 CloseOldCopy();
                 string zip = GetArchive(staging);
@@ -54,17 +54,17 @@ namespace FusionDeskSetup
                 CopyProfile();
                 if (!opt.NoAutostart) SetAutostart();
                 if (!opt.NoLaunch) Launch();
-                say("Готово: FusionDesk установлен в " + opt.Dir);
+                say("Done: FusionDesk is installed in " + opt.Dir);
                 return 0;
             }
             catch (Failure f)
             {
-                say("Ошибка: " + f.Message);
+                say("Error: " + f.Message);
                 return f.Code;
             }
             catch (Exception ex)
             {
-                say("Ошибка: " + ex.Message);
+                say("Error: " + ex.Message);
                 return 5;
             }
             finally
@@ -81,7 +81,7 @@ namespace FusionDeskSetup
                 try
                 {
                     if (!string.Equals(p.MainModule.FileName, TargetExe, StringComparison.OrdinalIgnoreCase)) continue;
-                    say("Закрываю запущенный FusionDesk из папки установки");
+                    say("Closing the running FusionDesk from the install folder");
                     p.Kill();
                     p.WaitForExit(5000);
                 }
@@ -93,12 +93,12 @@ namespace FusionDeskSetup
         {
             if (!string.IsNullOrEmpty(opt.ZipFile))
             {
-                if (!File.Exists(opt.ZipFile)) throw new Failure(1, "нет файла " + opt.ZipFile);
-                say("Беру архив с этого компьютера: " + opt.ZipFile);
+                if (!File.Exists(opt.ZipFile)) throw new Failure(1, "file not found: " + opt.ZipFile);
+                say("Using the archive on this computer: " + opt.ZipFile);
                 return opt.ZipFile;
             }
             string zip = Path.Combine(staging, "FusionDesk.zip");
-            say("Скачиваю FusionDesk: " + opt.Url);
+            say("Downloading FusionDesk: " + opt.Url);
             try
             {
                 ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2
@@ -110,7 +110,7 @@ namespace FusionDeskSetup
             }
             catch (Exception ex)
             {
-                throw new Failure(1, "не удалось скачать архив (" + ex.Message + "). Проверьте интернет и адрес загрузки.");
+                throw new Failure(1, "could not download the archive (" + ex.Message + "). Check your internet connection and the download address.");
             }
             return zip;
         }
@@ -124,8 +124,8 @@ namespace FusionDeskSetup
                 hash = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
             }
             if (!string.Equals(hash, Embedded.ZipSha256, StringComparison.OrdinalIgnoreCase))
-                throw new Failure(2, "архив не совпадает с эталонной контрольной суммой (SHA-256). Установка остановлена, на диск ничего не записано.");
-            say("Контрольная сумма совпала");
+                throw new Failure(2, "the archive does not match the expected checksum (SHA-256). The installation was stopped and nothing was written to disk.");
+            say("Checksum matches");
         }
 
         void Unpack(string zip, string content)
@@ -136,10 +136,10 @@ namespace FusionDeskSetup
             }
             catch (Exception ex)
             {
-                throw new Failure(3, "не удалось распаковать архив (" + ex.Message + ")");
+                throw new Failure(3, "could not unpack the archive (" + ex.Message + ")");
             }
             if (!File.Exists(Path.Combine(content, "FusionDesk.exe")) || !File.Exists(Path.Combine(content, "settings-template.ini")))
-                throw new Failure(3, "в архиве нет нужных файлов");
+                throw new Failure(3, "the archive does not contain the required files");
         }
 
         void InstallProgram(string content)
@@ -151,9 +151,9 @@ namespace FusionDeskSetup
             }
             catch (Exception ex)
             {
-                throw new Failure(4, "не удалось записать " + TargetExe + " (" + ex.Message + "). Закройте FusionDesk и запустите установку снова.");
+                throw new Failure(4, "could not write " + TargetExe + " (" + ex.Message + "). Close FusionDesk and run the installer again.");
             }
-            say("Программа записана: " + TargetExe);
+            say("Program written: " + TargetExe);
         }
 
         /// <summary>The default look is written only when there are no settings yet: an existing settings file is never overwritten.</summary>
@@ -165,16 +165,16 @@ namespace FusionDeskSetup
                 Directory.CreateDirectory(opt.SettingsDir);
                 if (File.Exists(ini))
                 {
-                    say("Настройки уже есть, оставляю их как есть");
+                    say("Settings already exist; keeping them as they are");
                     return;
                 }
                 File.Copy(Path.Combine(content, "settings-template.ini"), ini, false);
             }
             catch (Exception ex)
             {
-                throw new Failure(4, "не удалось записать настройки в " + ini + " (" + ex.Message + ")");
+                throw new Failure(4, "could not write the settings to " + ini + " (" + ex.Message + ")");
             }
-            say("Оформление по умолчанию записано: " + ini);
+            say("Default look written: " + ini);
         }
 
         /// <summary>
@@ -199,16 +199,16 @@ namespace FusionDeskSetup
                 }
                 catch (Exception ex)
                 {
-                    throw new Failure(4, "не удалось скопировать " + name + " (" + ex.Message + ")");
+                    throw new Failure(4, "could not copy " + name + " (" + ex.Message + ")");
                 }
             }
-            say("Личные файлы из папки profile: " + copied);
+            say("Personal files from the profile folder: " + copied);
         }
 
         void SetAutostart()
         {
             bool ok = Autostart.Register(TargetExe, "FusionDesk", "FusionDesk watchdog", say);
-            say(ok ? "Запуск вместе с Windows включён" : "Запуск вместе с Windows не настроился: включите его в меню FusionDesk");
+            say(ok ? "Start with Windows is turned on" : "Start with Windows could not be set up: turn it on in the FusionDesk menu");
         }
 
         void Launch()
@@ -216,11 +216,11 @@ namespace FusionDeskSetup
             try
             {
                 Process.Start(new ProcessStartInfo(TargetExe) { WorkingDirectory = opt.Dir, UseShellExecute = true });
-                say("FusionDesk запущен");
+                say("FusionDesk started");
             }
             catch (Exception ex)
             {
-                say("Не удалось запустить FusionDesk: " + ex.Message);
+                say("Could not start FusionDesk: " + ex.Message);
             }
         }
     }

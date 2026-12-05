@@ -78,7 +78,7 @@ namespace FusionDesk
 
         public static void Text(Graphics g, string s, Font f, Color c, float x, float y)
         {
-            using (var b = new SolidBrush(c)) g.DrawString(Loc.T(s), f, b, x, y);
+            using (var b = new SolidBrush(c)) g.DrawString(s, f, b, x, y);
         }
 
         public static void TextIn(Graphics g, string s, Font f, Color c, RectangleF r, StringAlignment h, StringAlignment v)
@@ -89,7 +89,7 @@ namespace FusionDesk
                 sf.Alignment = h;
                 sf.LineAlignment = v;
                 sf.Trimming = StringTrimming.EllipsisCharacter;
-                g.DrawString(Loc.T(s ?? ""), f, b, r, sf);
+                g.DrawString(s ?? "", f, b, r, sf);
             }
         }
 
@@ -152,9 +152,9 @@ namespace FusionDesk
 
         public static string Speed(double bps)
         {
-            if (bps < 1024) return string.Format("{0:0} " + Loc.T("Б/с"), bps);
-            if (bps < 1024 * 1024) return string.Format("{0:0.0} " + Loc.T("КБ/с"), bps / 1024);
-            return string.Format("{0:0.0} " + Loc.T("МБ/с"), bps / 1024 / 1024);
+            if (bps < 1024) return string.Format("{0:0} " + "B/s", bps);
+            if (bps < 1024 * 1024) return string.Format("{0:0.0} " + "KB/s", bps / 1024);
+            return string.Format("{0:0.0} " + "MB/s", bps / 1024 / 1024);
         }
 
         public static string Time(double sec)

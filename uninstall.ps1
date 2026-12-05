@@ -1,26 +1,26 @@
 ﻿<#
-  Удаляет FusionDesk с этого компьютера и возвращает Windows то, что программа изменила.
+  Removes FusionDesk from this computer and gives Windows back what the program changed.
 
-  Запуск: двойной щелчок по "Uninstall FusionDesk.cmd" (он лежит рядом с этим файлом)
-  или из PowerShell:  powershell -NoProfile -ExecutionPolicy Bypass -File uninstall.ps1 [-DryRun] [-Yes] [-NoBackup]
+  To run: double-click "Uninstall FusionDesk.cmd" (it lies next to this file),
+  or from PowerShell:  powershell -NoProfile -ExecutionPolicy Bypass -File uninstall.ps1 [-DryRun] [-Yes] [-NoBackup]
 
-    -DryRun      только показать, что будет сделано; ничего не менять
-    -Yes         не задавать вопросов
-    -NoBackup    не сохранять настройки и фото в архив перед удалением
-    -InstallDir  папка программы (по умолчанию %LOCALAPPDATA%\FusionDesk)
-    -DataDir     папка настроек (по умолчанию %APPDATA%\FusionDesk)
-    -BackupTo    куда положить архив с настройками и фото (по умолчанию рабочий стол)
+    -DryRun      only show what would be done; change nothing
+    -Yes         do not ask questions
+    -NoBackup    do not save the settings and photos to an archive before they are removed
+    -InstallDir  the program folder (default %LOCALAPPDATA%\FusionDesk)
+    -DataDir     the settings folder (default %APPDATA%\FusionDesk)
+    -BackupTo    where to put the archive with the settings and photos (default: the desktop)
 
-  Что FusionDesk меняет и что делает этот скрипт:
-    задачи "FusionDesk" и "FusionDesk watchdog"        удаляются первыми, чтобы ничего не запустило программу снова
-    FusionDesk.exe                                      закрывается
-    панель задач Windows, которую FusionDesk прячет      показывается снова, рабочая область возвращается (bar.wa)
-    цвет панели задач, который задавал FusionDesk        сбрасывается к обычному виду
-    запись автозапуска в реестре (старые версии)         удаляется
-    раздел реестра HKCU\Software\FusionDesk              удаляется
-    папки программы, настроек и копий                    удаляются (после архива, если не -NoBackup)
-    остатки установщика во временной папке               удаляются
-  Папка с исходным кодом этим скриптом не трогается.
+  What FusionDesk changes and what this script does:
+    tasks "FusionDesk" and "FusionDesk watchdog"        removed first, so nothing starts the program again
+    FusionDesk.exe                                      closed
+    the Windows taskbar that FusionDesk hides           shown again; the saved work area is restored (bar.wa)
+    the taskbar colour that FusionDesk set              reset to the normal look
+    the startup entry in the registry (older versions)  removed
+    the registry key HKCU\Software\FusionDesk           removed
+    the program, settings and backup folders            removed (after the archive, unless -NoBackup)
+    installer leftovers in the temporary folder         removed
+  This script does not touch the source code folder.
 #>
 param(
     [switch]$DryRun,
@@ -154,28 +154,28 @@ $tempItems = @(Get-ChildItem -LiteralPath $env:TEMP -Filter $TempPattern -Force 
 $hasData = (Test-Path -LiteralPath $DataDir) -or (Test-Path -LiteralPath $BackupDir)
 $zipPath = Join-Path $BackupTo ('FusionDesk-backup-' + (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss') + '.zip')
 
-Write-Output 'FusionDesk: что найдено сейчас'
-Write-Output ('  задачи автозапуска:                 ' + $(if ($tasks.Count) { $tasks -join ', ' } else { 'нет' }))
-Write-Output ('  запущенный FusionDesk:              ' + $procs.Count + ' процесс(ов)')
-Write-Output ('  окна панели задач Windows:          ' + $bars.Count + $shellNote)
-Write-Output ('  сохранённая рабочая область:        ' + $(if ($workArea) { $workArea -join ', ' } else { 'нет' }))
-Write-Output ('  запись автозапуска в реестре:       ' + $(if ($runEntry -or $approvedEntry) { 'есть' } else { 'нет' }))
-Write-Output ('  раздел реестра HKCU\Software\FusionDesk: ' + $(if ($appKeyExists) { 'есть' } else { 'нет' }))
-Write-Output ('  папки:                              ' + $(if ($folders.Count) { $folders -join '; ' } else { 'нет' }))
-Write-Output ('  остатки установщика в TEMP:         ' + $tempItems.Count)
-if ($NoBackup) { Write-Output 'Копия настроек не нужна (-NoBackup).' }
-elseif ($hasData) { Write-Output ('Настройки и фото будут сохранены в архив: ' + $zipPath) }
-else { Write-Output 'Настроек и фото нет, копировать нечего.' }
+Write-Output 'FusionDesk: current state'
+Write-Output ('startup tasks:                      ' + $(if ($tasks.Count) { $tasks -join ', ' } else { 'none' }))
+Write-Output ('running FusionDesk:                 ' + $procs.Count + ' process(es)')
+Write-Output ('Windows taskbar windows:            ' + $bars.Count + $shellNote)
+Write-Output ('saved work area:                    ' + $(if ($workArea) { $workArea -join ', ' } else { 'none' }))
+Write-Output ('autostart entry in the registry:    ' + $(if ($runEntry -or $approvedEntry) { 'yes' } else { 'none' }))
+Write-Output ('  registry key HKCU\Software\FusionDesk: ' + $(if ($appKeyExists) { 'yes' } else { 'none' }))
+Write-Output ('folders:                            ' + $(if ($folders.Count) { $folders -join '; ' } else { 'none' }))
+Write-Output ('installer leftovers in TEMP:        ' + $tempItems.Count)
+if ($NoBackup) { Write-Output 'No copy of the settings is needed (-NoBackup).' }
+elseif ($hasData) { Write-Output ('The settings and photos will be saved to the archive: ' + $zipPath) }
+else { Write-Output 'There are no settings or photos, so there is nothing to copy.' }
 
-if ($DryRun) { Write-Output ''; Write-Output 'Режим -DryRun: ничего не изменено.'; exit 0 }
+if ($DryRun) { Write-Output ''; Write-Output '-DryRun mode: nothing was changed.'; exit 0 }
 
 # 2. Questions
 if (-not $Yes) {
-    $answer = Read-Host 'Удалить FusionDesk и вернуть Windows как было? (д/н)'
-    if ($answer -notmatch '^\s*(д|да|y|yes)\s*$') { Write-Output 'Отменено. Ничего не изменено.'; exit 0 }
+    $answer = Read-Host 'Uninstall FusionDesk and restore Windows as it was? (y/n)'
+    if ($answer -notmatch '^\s*(y|yes)\s*$') { Write-Output 'Cancelled. Nothing was changed.'; exit 0 }
     if ($hasData -and -not $NoBackup) {
-        $keep = Read-Host 'Сохранить копию настроек и фото в архив на рабочем столе? (д/н)'
-        if ($keep -match '^\s*(н|нет|n|no)\s*$') { $NoBackup = $true }
+        $keep = Read-Host 'Keep a copy of the settings and photos in an archive on the desktop? (y/n)'
+        if ($keep -match '^\s*(n|no)\s*$') { $NoBackup = $true }
     }
 }
 
@@ -189,10 +189,10 @@ if (-not $NoBackup -and $hasData) {
         New-Item -ItemType Directory -Force -Path $BackupTo | Out-Null
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         [IO.Compression.ZipFile]::CreateFromDirectory($staging, $zipPath)
-        Write-Output ('Копия сохранена: ' + $zipPath)
+        Write-Output ('Copy saved: ' + $zipPath)
     }
     catch {
-        Write-Output ('Копию сохранить не удалось (' + $_.Exception.Message + '). Удаление остановлено, ничего не изменено.')
+        Write-Output ('Could not save the copy (' + $_.Exception.Message + '). Removal stopped; nothing was changed.')
         exit 1
     }
     finally { Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue }
@@ -201,14 +201,14 @@ if (-not $NoBackup -and $hasData) {
 # 4. Tasks first, so that nothing starts the program again.
 foreach ($t in $tasks) {
     & schtasks.exe /Delete /TN $t /F *> $null
-    if ($LASTEXITCODE -eq 0) { Write-Output ('Задача удалена: ' + $t) }
-    else { Write-Output ('Задачу не удалось удалить: ' + $t); $problems++ }
+    if ($LASTEXITCODE -eq 0) { Write-Output ('Task removed: ' + $t) }
+    else { Write-Output ('Could not remove the task: ' + $t); $problems++ }
 }
 
 # 5. Close FusionDesk.
 foreach ($p in $procs) {
-    try { Stop-Process -Id $p.Id -Force -ErrorAction Stop; Write-Output ('Закрыт процесс ' + $p.Id) }
-    catch { Write-Output ('Процесс ' + $p.Id + ' не закрылся: ' + $_.Exception.Message); $problems++ }
+    try { Stop-Process -Id $p.Id -Force -ErrorAction Stop; Write-Output ('Closed process ' + $p.Id) }
+    catch { Write-Output ('Process ' + $p.Id + ' did not close: ' + $_.Exception.Message); $problems++ }
 }
 for ($i = 0; $i -lt 50 -and @(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue).Count -gt 0; $i++) { Start-Sleep -Milliseconds 100 }
 
@@ -217,44 +217,44 @@ try {
     Add-ShellHelper
     $bars = @([FdShell]::Bars())
     foreach ($h in $bars) { [FdShell]::Show($h); [FdShell]::NormalLook($h) }
-    Write-Output ('Панель задач Windows показана, окон: ' + $bars.Count)
+    Write-Output ('Windows taskbar is shown again, windows: ' + $bars.Count)
 }
-catch { Write-Output ('Панель задач вернуть не удалось: ' + $_.Exception.Message); $problems++ }
+catch { Write-Output ('Could not bring back the taskbar: ' + $_.Exception.Message); $problems++ }
 $workArea = Get-SavedWorkArea
 if ($workArea) {
     try {
-        if ([FdShell]::SetWorkArea($workArea[0], $workArea[1], $workArea[2], $workArea[3])) { Write-Output ('Рабочая область восстановлена: ' + ($workArea -join ', ')) }
-        else { Write-Output 'Рабочую область не удалось восстановить. Перезагрузите компьютер: Windows пересчитает её сама.'; $problems++ }
+        if ([FdShell]::SetWorkArea($workArea[0], $workArea[1], $workArea[2], $workArea[3])) { Write-Output ('Work area restored: ' + ($workArea -join ', ')) }
+        else { Write-Output 'Could not restore the work area. Restart the computer: Windows will recalculate it.'; $problems++ }
     }
-    catch { Write-Output ('Рабочая область: ' + $_.Exception.Message); $problems++ }
+    catch { Write-Output ('Work area: ' + $_.Exception.Message); $problems++ }
 }
 
 # 7. Autostart entries of older versions and the registry key.
-if ($runEntry) { Remove-ItemProperty -Path $RunKey -Name $AutostartName -ErrorAction SilentlyContinue; Write-Output 'Удалена запись автозапуска в реестре (Run).' }
-if ($approvedEntry) { Remove-ItemProperty -Path $ApprovedKey -Name $AutostartName -ErrorAction SilentlyContinue; Write-Output 'Удалена запись StartupApproved.' }
-if ($appKeyExists) { Remove-Item -Path $AppKey -Recurse -Force -ErrorAction SilentlyContinue; Write-Output 'Удалён раздел реестра HKCU\Software\FusionDesk.' }
+if ($runEntry) { Remove-ItemProperty -Path $RunKey -Name $AutostartName -ErrorAction SilentlyContinue; Write-Output 'Removed the autostart entry in the registry (Run).' }
+if ($approvedEntry) { Remove-ItemProperty -Path $ApprovedKey -Name $AutostartName -ErrorAction SilentlyContinue; Write-Output 'Removed the StartupApproved entry.' }
+if ($appKeyExists) { Remove-Item -Path $AppKey -Recurse -Force -ErrorAction SilentlyContinue; Write-Output 'Removed the registry key HKCU\Software\FusionDesk.' }
 
 # 8. The program folder, the settings folder and the copies.
 foreach ($d in $folders) {
     Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath $d) { Write-Output ('Не удалось удалить до конца: ' + $d + '. Закройте программы, которые его открыли, и удалите папку вручную.'); $problems++ }
-    else { Write-Output ('Папка удалена: ' + $d) }
+    if (Test-Path -LiteralPath $d) { Write-Output ('Could not remove completely: ' + $d + '. Close the programs that opened it and delete the folder by hand.'); $problems++ }
+    else { Write-Output ('Folder removed: ' + $d) }
 }
 
 # 9. Leftovers of the installer.
 foreach ($item in $tempItems) {
     Remove-Item -LiteralPath $item.FullName -Recurse -Force -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath $item.FullName) { Write-Output ('Остаток установщика не удалён: ' + $item.FullName); $problems++ }
-    else { Write-Output ('Удалён остаток установщика: ' + $item.Name) }
+    if (Test-Path -LiteralPath $item.FullName) { Write-Output ('Installer leftover not removed: ' + $item.FullName); $problems++ }
+    else { Write-Output ('Installer leftover removed: ' + $item.Name) }
 }
 
 # 10. Check
-foreach ($t in $tasks) { if (Get-TaskExists $t) { Write-Output ('Задача осталась: ' + $t); $problems++ } }
-if (@(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue).Count -gt 0) { Write-Output 'FusionDesk ещё запущен. Закройте его вручную.'; $problems++ }
+foreach ($t in $tasks) { if (Get-TaskExists $t) { Write-Output ('Task still exists: ' + $t); $problems++ } }
+if (@(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue).Count -gt 0) { Write-Output 'FusionDesk is still running. Close it by hand.'; $problems++ }
 
 Write-Output ''
-if ($problems -eq 0) { Write-Output 'Готово: FusionDesk удалён, панель задач Windows возвращена.' }
-else { Write-Output ('Готово не полностью, замечаний: ' + $problems + ' (см. строки выше).') }
-if (-not $NoBackup -and (Test-Path -LiteralPath $zipPath)) { Write-Output ('Копия настроек и фото: ' + $zipPath + ' (её можно удалить, если не нужна).') }
-Write-Output 'Папка с исходным кодом этим скриптом не удаляется.'
+if ($problems -eq 0) { Write-Output 'Done: FusionDesk is removed and the Windows taskbar is back.' }
+else { Write-Output ('Not fully done, remarks: ' + $problems + ' (see the lines above).') }
+if (-not $NoBackup -and (Test-Path -LiteralPath $zipPath)) { Write-Output ('Settings and photos copy: ' + $zipPath + ' (you can delete it if you do not need it).') }
+Write-Output 'This script does not remove the source code folder.'
 if ($problems -eq 0) { exit 0 } else { exit 1 }

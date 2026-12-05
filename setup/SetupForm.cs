@@ -25,7 +25,7 @@ namespace FusionDeskSetup
         public SetupForm(Options options)
         {
             opt = options;
-            Text = "FusionDesk — установка";
+            Text = "FusionDesk — setup";
             Font = new Font("Segoe UI", 9F);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -33,15 +33,15 @@ namespace FusionDeskSetup
             ClientSize = new Size(520, 362);
 
             intro.SetBounds(16, 14, 488, 74);
-            intro.Text = "Скачает FusionDesk с GitHub, проверит его контрольную сумму и установит в папку:\r\n" + opt.Dir +
-                "\r\nОформление по умолчанию будет записано, если настроек ещё нет.";
+            intro.Text = "Downloads FusionDesk from GitHub, checks its checksum and installs it to this folder:\r\n" + opt.Dir +
+                "\r\nThe default look will be written if there are no settings yet.";
 
             autostart.SetBounds(16, 96, 488, 24);
-            autostart.Text = "Запускать вместе с Windows";
+            autostart.Text = "Start with Windows";
             autostart.Checked = !opt.NoAutostart;
 
             install.SetBounds(360, 128, 144, 30);
-            install.Text = "Установить";
+            install.Text = "Install";
             install.Click += delegate { StartInstall(); };
 
             bar.SetBounds(16, 168, 488, 14);
@@ -77,11 +77,11 @@ namespace FusionDeskSetup
                 ExitCode = e.Error != null ? 5 : (int)e.Result;
                 if (ExitCode == 0)
                 {
-                    MessageBox.Show(this, "FusionDesk установлен и запущен.", "FusionDesk", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(this, "FusionDesk is installed and running.", "FusionDesk", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     Close();
                     return;
                 }
-                MessageBox.Show(this, "Установка не удалась. Подробности в окне и в журнале:\r\n" + Program.LogPath,
+                MessageBox.Show(this, "The installation failed. See this window and the log for details:\r\n" + Program.LogPath,
                     "FusionDesk", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 install.Enabled = true;
                 autostart.Enabled = true;

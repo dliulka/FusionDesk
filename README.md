@@ -1,178 +1,176 @@
 # FusionDesk
 
-Одна программа вместо трёх: TranslucentTB, Rainmeter и Atoll. Нижняя панель Windows скрыта по умолчанию, а её функции (запуск приложений, открытые окна, настройки) работают из островка Dynamic Island вверху экрана.
+One program instead of three: TranslucentTB, Rainmeter and Atoll. The Windows taskbar is hidden by default, and its functions (launching apps, open windows, settings) work from the Dynamic Island at the top of the screen.
 
-## Dynamic Island (верхний островок)
+## Dynamic Island (the top island)
 
-* **Свёрнут** — время. Если включены показатели нагрузки (режим «Всегда» или в игре), рядом появляются ЦП и ОЗУ. Пока играет музыка, показываются обложка, эквалайзер и время. При смене трека на несколько секунд появляются название и исполнитель.
-* **Наведи курсор** — островок раскрывается: обложка, название и исполнитель, прогресс, кнопки ⏮ ⏯ ⏭, часы с датой и переключатель «Показывать нагрузку». Стрелочка › под переключателем открывает панель: режим «В играх» или «Всегда» и выбор показателей (Время, ЦП, ОЗУ, Сеть, Батарея). По умолчанию включены Время, ЦП и ОЗУ, режим — «В играх». Ниже — ползунок прозрачности: его можно перетаскивать мышью, полоска окрашена в цвет островка (для чёрного — в акцентный цвет). Если «Показывать нагрузку» выключено, свёрнутый островок показывает только время или обложку.
-* **Дата** (справа вверху раскрытого островка) — клик открывает календарь под островком. Стрелки ‹ › листают месяцы, клик по названию месяца возвращает к текущему. Сегодняшний день выделен цветом акцента. Календарь закрывается повторным кликом по дате, кликом в другом месте островка или когда курсор уходит с островка.
-* **Клик по островку** — меню «Пуск»: поиск, закреплённые приложения, Wi-Fi, Bluetooth, громкость, папки и питание (подробно ниже). Меню закрывается примерно через 1,5 с после того, как курсор уйдёт с него, если за последние 3 с ничего не печатали. После запуска приложения оно тоже закрывается. **⚙** — меню FusionDesk, **✕** — закрыть.
-* **Правый клик по островку** — то же меню FusionDesk, что открывает значок в трее. Значок в трее есть, но трей скрыт вместе с панелью, поэтому это основной способ до него добраться.
-* **Клавиша Win** — одно нажатие открывает то же меню, второе закрывает его. Включено по умолчанию, подробно — раздел «Клавиша Win» ниже.
-* **Клик по времени** — свёрнутый островок или большие часы в раскрытом открывают таймер и секундомер (раздел ниже).
-* **Файл на островок** — перетащите файл на островок, и он откроется в связанной программе (раздел «Перетаскивание файлов» ниже).
+* **Collapsed** — the time. If system load is shown (in the "Always" mode, or in a game), the CPU and RAM readings appear next to it. While music is playing, the cover art, an equalizer and the time are shown. When the track changes, the title and artist appear for a few seconds.
+* **Hover over it** — the island expands: cover art, title and artist, progress, the ⏮ ⏯ ⏭ buttons, the clock with the date, and the "Show system load" switch. The › arrow under the switch opens a panel with the "In games" or "Always" mode and a choice of readings (Time, CPU, RAM, Network, Battery). By default, Time, CPU and RAM are on, in the "In games" mode. Below is the transparency slider: drag it with the mouse; the bar is coloured like the island (for black, the accent colour is used). If "Show system load" is off, the collapsed island shows only the time or the cover art.
+* **Date** (top right of the expanded island) — a click opens a calendar under the island. The ‹ › arrows move between months; a click on the month name returns to the current month. Today is highlighted in the accent colour. The calendar closes when you click the date again, click elsewhere on the island, or move the cursor off the island.
+* **Click the island** — the Start menu: search, pinned apps, Wi-Fi, Bluetooth, volume, folders and power (details below). The menu closes about 1.5 s after the cursor leaves it, provided nothing was typed in the last 3 s. It also closes after an app is launched. **⚙** — the FusionDesk menu, **✕** — close.
+* **Right-click the island** — opens the same FusionDesk menu as the tray icon. The tray icon is still there, but the tray is hidden along with the taskbar, so this is the main way to reach the menu.
+* **Win key** — one press opens the same menu, another press closes it. On by default; see the "Win key" section below.
+* **Click the time** — the collapsed island, or the large clock in the expanded island, opens the timer and stopwatch (see below).
+* **Drop a file on the island** — drag a file onto the island and it opens in the program associated with it (see "Dragging files" below).
 
-## Таймер и секундомер
+## Timer and stopwatch
 
-* Открываются кликом по времени: по часам в свёрнутом островке, или по большим часам справа вверху раскрытого островка.
-* Переключатель **Секундомер / Таймер** в верхней строке панели. Секундомер: «Пуск» и «Пауза», «Круг» (записывает время круга, остаются последние три) и «Сброс».
-* Таймер: кнопки 1, 5, 10 и 25 мин запускают отсчёт сразу. «Пауза» останавливает его, «Сброс» возвращает выбранное время. Когда время вышло, островок показывает «Время вышло» и играет системный звук.
-* Панель закрывается крестиком или примерно через 1,5 с после того, как курсор её покинет. Секундомер и таймер при этом продолжают идти. Окончание отсчёта видно даже при закрытой панели: островок показывает уведомление.
+* Open them by clicking the time: the clock in the collapsed island, or the large clock at the top right of the expanded island.
+* The **Stopwatch / Timer** switch is in the top row of the panel. Stopwatch: "Start" and "Pause", "Lap" (records the lap time; the last three are kept), and "Reset".
+* Timer: the 1, 5, 10 and 25 min buttons start the countdown at once. "Pause" stops it, "Reset" returns the chosen time. When the time is up, the island shows "Time is up" and plays the system sound.
+* The panel closes with its ✕ button or about 1.5 s after the cursor leaves it. The stopwatch and timer keep running. The end of a countdown is visible even when the panel is closed: the island shows a notification.
 
-## Перетаскивание файлов
+## Dragging files
 
-* Перетащите файл на островок: пока файл над ним, островок показывает его имя и тип. Отпущенный файл открывается в программе, связанной с ним в Windows. Папка открывается в проводнике.
-* До пяти файлов за раз.
-* Программы, скрипты и ярлыки (`.exe`, `.com`, `.bat`, `.cmd`, `.ps1`, `.msi`, `.vbs`, `.js`, `.jar`, `.lnk`, `.reg` и похожие) перетаскиванием не запускаются: островок говорит об этом. Так случайно перетянутый установщик не запустится.
-* Если для файла нет программы, островок сообщает об этом. В журнале (`DROP`) записаны перетаскивание и число файлов.
+* Drag a file onto the island: while the file is over it, the island shows its name and type. A dropped file opens in the program that Windows associates with it. A folder opens in File Explorer.
+* Up to five files at a time.
+* Programs, scripts and shortcuts (`.exe`, `.com`, `.bat`, `.cmd`, `.ps1`, `.msi`, `.vbs`, `.js`, `.jar`, `.lnk`, `.reg` and similar) are not started by dragging: the island says so. That way, an installer dragged by accident will not run.
+* If a file has no associated program, the island reports it. The log (`DROP`) records the drop and the number of files.
 
-## Меню «Пуск» в островке
+## Start menu in the island
 
-* **Поиск** — меню забирает клавиатуру, поэтому можно печатать сразу после открытия. Поиск открывается с английской раскладкой, поэтому латинские буквы печатаются как есть, даже если Windows стоит на русской. Справа в строке поиска метка языка (EN или RU): клик по ней переключает раскладку, и метка показывает текущую. Ctrl+A выделяет весь запрос: следующая буква заменяет его, Backspace и Delete стирают выделенное. Ищет среди приложений, страниц «Параметров» Windows и файлов (через индекс Windows Search), а также предлагает поиск в интернете (Bing). ↑ ↓ выбирают строку, Enter открывает её. Файлы ищутся после паузы в наборе, поэтому строка «Ищем файлы…» появляется на секунду-другую.
-* **Быстрые переключатели** — Wi-Fi и Bluetooth (нажатие включает или выключает адаптер), громкость: ползунок и кнопка выключения звука.
-* **Закреплено** — ваши приложения, до 16 (два ряда по 8). Клик запускает, правый клик открепляет. Если закреплено больше 16, лишние сохраняются в файле, но в меню не видны.
-* **Все приложения** — список как в меню «Пуск», по страницам по 24. Правый клик по приложению закрепляет его (значок булавки) или открепляет.
-* **Запущено** — до 8 открытых окон. Клик переводит на окно, правый клик закрепляет его.
-* **Стрелочка ^** — справа в нижней строке, правее палитры. Открывает небольшую панель над ней: программы, которые работают со значком в трее (то, что Windows прячет за стрелочкой на панели задач), и остальные программы с окном. Щелчок открывает окно программы, в том числе скрытое в трей. Правый клик открывает действия: «Открыть окно», «Закрыть окно» (только у программ с окном; работает как кнопка закрытия окна), «Закрепить на островке» или «Открепить от островка», «Открыть папку программы». Тусклые строки — без окна, открыть их отсюда нельзя. Колесо мыши прокручивает длинный список, «‹ Назад» возвращает к списку, а щелчок мимо панели закрывает её. Список обновляется при открытии и раз в 3 секунды, пока панель открыта.
-* **Палитра** — кнопка слева от стрелочки, открывает страницу «Оформление» (см. ниже).
-* **Нижняя строка** — Проводник, Документы, Загрузки, Параметры. Кнопка ⏻ открывает: Сон, Блокировка, Выйти, Перезагрузка, Выключение. Выход, перезагрузка и выключение требуют второго нажатия («Подтвердить») в течение 4 с.
-* **Движение** — кнопки подсвечиваются при нажатии и плавно гаснут, панель стрелочки и страница «Оформление» открываются с плавным переходом.
+* **Search** — the menu takes the keyboard, so you can type right after it opens. Search opens with the English keyboard layout, so Latin letters are typed as they are, even when Windows uses Russian. A language label (EN or RU) sits at the right of the search box: clicking it switches the layout, and the label shows the current one. Ctrl+A selects the whole query: the next letter replaces it, and Backspace and Delete erase the selection. Search looks through apps, Windows Settings pages and files (via the Windows Search index), and also offers a web search (Bing). ↑ ↓ choose a row, Enter opens it. Files are searched after a pause in typing, so the "Searching files…" line stays for a second or two.
+* **Quick switches** — Wi-Fi and Bluetooth (a click turns the adapter on or off), and volume: a slider and a mute button.
+* **Pinned** — your apps, up to 16 (two rows of 8). A click launches an app, a right-click unpins it. If more than 16 are pinned, the extra ones are kept in the file but are not shown in the menu.
+* **All apps** — the list as in the Windows Start menu, in pages of 24. Right-click an app to pin it (pin icon) or unpin it.
+* **Running** — up to 8 open windows. A click switches to the window; a right-click pins it.
+* **Chevron ^** — at the right of the bottom row, to the right of the palette button. It opens a small panel above it with the programs that have a tray icon (the ones Windows hides behind the arrow on the taskbar) and the other programs that have a window. A click opens the program's window, including a window hidden in the tray. A right-click opens actions: "Open window", "Close window" (only for programs with a window; works like the window's close button), "Pin to the island" or "Unpin from the island", and "Open program folder". Dimmed rows have no window and cannot be opened from here. The mouse wheel scrolls a long list, "‹ Back" returns to the list, and a click outside the panel closes it. The list is refreshed when the panel opens and every 3 seconds while it is open.
+* **Palette** — the button to the left of the chevron; opens the Appearance page (see below).
+* **Bottom row** — File Explorer, Documents, Downloads, Settings. The ⏻ button opens: Sleep, Lock, Sign out, Restart, Shut down. Sign out, restart and shut down need a second press ("Confirm") within 4 seconds.
+* **Motion** — buttons light up when pressed and fade out smoothly; the chevron panel and the Appearance page open with a smooth transition.
 
-Закрепление по умолчанию при первом запуске: восемь приложений, которыми вы пользуетесь чаще всего (по истории запусков Windows, UserAssist, и открытым окнам). Список хранится в `%APPDATA%\FusionDesk\pinned.txt`, строка: `Имя<Tab>путь`. Файл можно править вручную. Если его удалить, при следующем запуске список снова заполнится по умолчанию.
+By default, on first launch, eight apps are pinned: the ones you use most often (based on the Windows launch history, UserAssist, and open windows). The list is stored in `%APPDATA%\FusionDesk\pinned.txt`, one line per app: `Name<Tab>path`. You can edit the file by hand. If you delete it, the list is filled with the defaults again on the next launch.
 
-Иконки читаются в фоне: сначала видна буква на цветном фоне, затем иконка приложения.
+Icons are read in the background: at first a letter on a coloured background is shown, then the app's icon.
 
-## Оформление
+## Appearance
 
-Страница «Оформление» открывается кнопкой-палитрой в нижней строке меню. Там можно выбрать:
+The Appearance page opens with the palette button in the bottom row of the menu. There you can choose:
 
-* **Режим** — «Обычно» или «В играх». Цвет, стиль, прозрачность и фото настраиваются отдельно для каждого режима; островок в полноэкранной игре использует режим «В играх». Если для «В играх» фото не задано, показывается обычное.
-* **Цвет** — кружки (чёрный по умолчанию) и круглая кнопка правее розового. Нажатие на кнопку раскрывает цветовой круг: он растёт из кнопки и затемняет страницу. Протяните по кругу или щёлкните на нём, чтобы выбрать оттенок и насыщенность; яркость при этом сохраняется, а если цвет темнее 20 %, круг делает его ярким. Круг закрывается повторным нажатием кнопки, кликом вне круга или Esc, выбранный цвет остаётся. Ползунок **Яркость** справа в строке «Цвет» меняет яркость от 4 % до 100 % и не трогает оттенок (у чёрного даёт серые тона). Прозрачность действует на выбранный цвет: зелёный остаётся зелёным, просто полупрозрачным.
-* **Стиль** — Стекло, Матовое, Капелька, Плоское, Неон. «Плоское» почти полностью закрывает фото, поэтому первое выбранное фото переводит режим на «Стекло» (если был «Плоское»).
-* **Прозрачность** — ползунок 0–85 %. По умолчанию 1 % для «Обычно» и 16 % для «В играх». Ползунок можно перетащить и в развёрнутом островке; он действует на текущий режим.
-* **Фото фона** — «Выбрать фото…» (копия уменьшается до 1024 px и хранится в `%APPDATA%\FusionDesk`, файлы `bg-normal.jpg` и `bg-game.jpg`), «Убрать фото». Копия фото и `settings.ini` хранятся также в `%LOCALAPPDATA%\FusionDesk\backup`: если папка настроек пропала или файл стал слишком маленьким, при запуске всё возвращается из копии (в журнале: `SETTINGS … restored from the backup`).
-* **Язык** — по умолчанию как в Windows: русский, если язык Windows русский, иначе английский. Изменить можно кнопками **RU** / **EN** в правом верхнем углу страницы оформления островка или пунктом «Язык» в меню FusionDesk: «Как в Windows», «Русский», «English». Выбор сохраняется. Если язык Windows поменяется, островок переключится сразу, а меню FusionDesk — как только его закроют.
+* **Mode** — "Normal" or "In games". Colour, style, transparency and photo are set separately for each mode; the island in a full-screen game uses the "In games" mode. If no photo is set for "In games", the normal photo is used.
+* **Colour** — the colour dots (black by default) and the round button to the right of the pink one. Pressing the button opens a colour wheel: it grows out of the button and darkens the page. Drag around the wheel or click on it to choose a hue and saturation; the brightness is kept, and if the colour is darker than 20 %, the wheel brightens it. The wheel closes when you press the button again, click outside it, or press Esc; the chosen colour stays. The **Brightness** slider to the right of the "Colour" row changes the brightness from 4 % to 100 % and does not change the hue (for black, it gives shades of grey). Transparency applies to the chosen colour: green stays green, just semi-transparent.
+* **Style** — Glass, Matte, Droplet, Flat, Neon. "Flat" almost completely covers the photo, so the first photo you choose switches the style to "Glass" (if it was "Flat").
+* **Transparency** — a slider from 0 to 85 %. The default is 1 % for "Normal" and 16 % for "In games". You can also drag the slider in the expanded island; it applies to the current mode.
+* **Background photo** — "Choose photo…" (the copy is scaled down to 1024 px and stored in `%APPDATA%\FusionDesk` as `bg-normal.jpg` and `bg-game.jpg`), and "Remove photo". A copy of the photo and of `settings.ini` is also kept in `%LOCALAPPDATA%\FusionDesk\backup`: if the settings folder disappears or the settings file becomes too small, everything is restored from that copy at startup (the log shows `SETTINGS … restored from the backup`).
 
-В `settings.ini` это ключи `look.normal.*` и `look.game.*` (`tint` — цвет в формате `#AARRGGBB`, `transparency`, `style`, `photo`) и `ui.language` (`auto` — как в Windows, `ru` или `en`).
+In `settings.ini` these are the keys `look.normal.*` and `look.game.*` (`tint` — the colour in `#AARRGGBB` format, `transparency`, `style`, `photo`).
 
-## Клавиша Win
+## Win key
 
-* **Одно нажатие Win** открывает меню островка, второе закрывает его. Работает, пока островок показан и не открыта полноэкранная игра. В игре Win открывает меню «Пуск» Windows, как обычно.
-* Меню, открытое клавишей, не закрывается само, пока курсор не побывал на островке. Закрыть его можно: Win, Esc, кликом в другом окне или Alt+Tab. Esc работает по шагам: сначала очищает поиск, затем закрывает панель стрелочки, круг цвета, страницу «Оформление» и, наконец, само меню.
-* **Win + клавиша** (Win+E, Win+D, Win+R, Win+Shift+S и другие) работает как в Windows; меню «Пуск» при этом не открывается.
-* Включено по умолчанию. Выключить: правый клик по островку → «Клавиша Win открывает меню островка». После этого Win снова открывает меню «Пуск». Перезапускать FusionDesk не нужно.
-* Как это устроено: низкоуровневый хук клавиатуры (`WH_KEYBOARD_LL`). Он видит все нажатия, но запоминает только состояние клавиш Win. Текст и другие клавиши нигде не записываются.
+* **One press of Win** opens the island's menu, a second press closes it. It works while the island is shown and no full-screen game is running. In a game, Win opens the Windows Start menu as usual.
+* A menu opened with the key does not close by itself until the cursor has been over the island. It can be closed with Win, Esc, a click in another window, or Alt+Tab. Esc works step by step: first it clears the search, then closes the chevron panel, the colour wheel, the Appearance page and, finally, the menu itself.
+* **Win + a key** (Win+E, Win+D, Win+R, Win+Shift+S and others) works as in Windows; the Start menu does not open in that case.
+* On by default. To turn it off: right-click the island → "The Win key opens the island's menu". After that, Win opens the Windows Start menu again. FusionDesk does not need to be restarted.
+* How it works: a low-level keyboard hook (`WH_KEYBOARD_LL`). It sees every key press, but it remembers only the state of the Win keys. Text and other keys are not recorded anywhere.
 
-## Нижняя панель Windows
+## Windows taskbar
 
-По умолчанию скрыта. Переключается в меню FusionDesk: правый клик по островку → «Скрыть нижнюю панель Windows (вместо неё островок)».
+Hidden by default. Switch it in the FusionDesk menu: right-click the island → "Hide the Windows bottom bar (the island replaces it)".
 
-* Пока панель скрыта, FusionDesk держит рабочую область на весь экран, поэтому окна занимают всю высоту. Если Windows сама вернёт панель, FusionDesk скрывает её снова (проверка раз в секунду).
-* Исходная рабочая область сохраняется в настройках (`bar.wa`). При выключении опции и при выходе из FusionDesk панель возвращается.
+* While the taskbar is hidden, FusionDesk keeps the work area at full-screen size, so windows use the full height. If Windows shows the taskbar again, FusionDesk hides it again (checked once a second).
+* The original work area is saved in the settings (`bar.wa`). When the option is turned off and when FusionDesk exits, the taskbar comes back.
 
-## Игры
+## Games
 
-* В полноэкранной игре маленький островок становится полупрозрачнее, и по клику меню не открывается. Win тоже не перехватывается. Раскрыть островок можно, задержав курсор на нём примерно на 0,35 с.
-* По умолчанию показатели нагрузки видны только в полноэкранной игре (режим «В играх»). Режим «Всегда» (стрелочка под «Показывать нагрузку») показывает их всегда.
-* Игра — это либо приложение, которое Windows считает работающим в эксклюзивном полноэкранном режиме Direct3D, либо всплывающее окно на весь экран текущего монитора, которое не развёрнуто. Всплывающие окна игр (SDL, Unity, Source 2) распознаются, даже если в их стиле есть признаки заголовка.
-* Обычные программы не считаются играми, даже если растянуты на весь экран без рамки: браузеры и приложения на Electron, WinForms и магазинные приложения, проводник, консоль. Переход в игровой режим и обратно записывается в журнал (`GAME on/off`).
+* In a full-screen game the small island becomes more transparent, and a click does not open the menu. Win is not intercepted either. You can still expand the island by holding the cursor over it for about 0.35 seconds.
+* By default, the system load readings are shown only in a full-screen game (the "In games" mode). The "Always" mode (the arrow under "Show system load") shows them all the time.
+* A game is either an app that Windows considers to be running in exclusive full-screen Direct3D mode, or a pop-up window that covers the whole current monitor without being maximised. Game pop-up windows (SDL, Unity, Source 2) are recognised even if their window style has title-bar traits.
+* Ordinary programs are not counted as games, even when they are stretched to the full screen without a frame: browsers, Electron apps, WinForms and Store apps, File Explorer and the console. Switching into and out of game mode is written to the log (`GAME on/off`).
 
-## Уведомления от закреплённых приложений
+## Notifications from pinned apps
 
-* Если приложение из закрепления пишет число непрочитанного в заголовок окна (например, «(3) Discord»), островок на 5 секунд показывает его название и «Непрочитано: 3». Проверка раз в 2 секунды.
-* Читается только число в заголовке. Сообщения и их текст программа не видит.
-* Уведомление появляется, только когда число выросло. Первое чтение после запуска лишь запоминает текущие числа, поэтому старые сообщения не всплывают.
-* Не все программы пишут число в заголовок. Если его нет, уведомлений от такой программы не будет.
+* If a pinned app writes an unread count into its window title (for example, "(3) Discord"), the island shows its name and "Unread: 3" for 5 seconds. The check runs every 2 seconds.
+* Only the number in the title is read. The program cannot see messages or their text.
+* A notification appears only when the number has gone up. The first reading after startup just remembers the current numbers, so old messages do not pop up.
+* Not every program puts a count in its title. If it does not, you will get no notifications from that program.
 
-## Меню FusionDesk (⚙ или правый клик по островку)
+## FusionDesk menu (⚙ or right-click on the island)
 
-* Скрыть нижнюю панель Windows (вместо неё островок)
-* Панель задач — стилизация, режимы, цвет и непрозрачность оттенка (см. ниже)
-* Dynamic Island — вкл/выкл
-* Нагрузка в островке
-* Клавиша Win открывает меню островка
-* Виджеты — включение (например, «Диски»), блокировка и сброс расположения
-* Цвет акцента
-* Положение и высота островка — высота (26, 34, 42, 50 px), отступ сверху (0–30 px) и сдвиг влево или вправо. Сохраняются между запусками.
-* Запускать вместе с Windows — задача планировщика при входе (с задержкой 20 с) и сторожевая задача: каждые 5 минут она запускает программу, если та не работает (например, после сбоя). Пункт «Выход» запоминает, что программа закрыта намеренно, и сторож её тогда не поднимает.
-* Папка настроек
-* Выход — также возвращает нижнюю панель Windows
+* Hide the Windows bottom bar (the island replaces it)
+* Taskbar — styling, modes, tint colour and tint opacity (see below)
+* Dynamic Island — on/off
+* System load in the island
+* The Win key opens the island's menu
+* Widgets — turn on (for example, "Disks"), lock positions and reset layout
+* Accent colour
+* Island position and height — height (26, 34, 42 or 50 px), top margin (0–30 px) and horizontal shift (left or right). Saved between launches.
+* Start with Windows — a Task Scheduler task at logon (with a 20-second delay) and a watchdog task: every 5 minutes it starts the program if it is not running (for example, after a crash). The "Exit" item remembers that the program was closed on purpose, so the watchdog does not start it again.
+* Settings folder
+* Exit — also brings back the Windows taskbar
 
-## Запуск и файлы
+## Launch and files
 
 ```powershell
 bin\FusionDesk.exe
 ```
 
-* Настройки: `%APPDATA%\FusionDesk\settings.ini`
-* Лог (запуск, выход, ошибки): `%APPDATA%\FusionDesk\log.txt`. Строка `SETTINGS` в начале каждого запуска показывает, сколько настроек загружено, восстановлены ли они из копии и есть ли фото. Если файла настроек нет и копии тоже, программа предупреждает в трее и работает с настройками по умолчанию.
-* Резервные копии: `%LOCALAPPDATA%\FusionDesk\backup` (settings.ini и фото).
-* Признак «закрыто пользователем»: `%APPDATA%\FusionDesk\stopped.flag`. Его ставит пункт «Выход», его же снимает обычный запуск.
-* Повторный запуск просто показывает сообщение, что программа уже запущена. Запуск задачами (при входе и сторожем) в этом случае молчит.
+* Settings: `%APPDATA%\FusionDesk\settings.ini`
+* Log (start, exit, errors): `%APPDATA%\FusionDesk\log.txt`. The `SETTINGS` line at the start of each run shows how many settings were loaded, whether they were restored from the backup, and whether a photo is set. If there is no settings file and no backup either, the program warns you in the tray and uses the default settings.
+* Backups: `%LOCALAPPDATA%\FusionDesk\backup` (settings.ini and the photo).
+* "Closed by user" flag: `%APPDATA%\FusionDesk\stopped.flag`. The Exit item sets it, and a normal launch clears it.
+* Starting it again just shows a message that the program is already running. Launches by the scheduled tasks (at logon and by the watchdog) stay silent in that case.
 
-## Сборка
+## Build
 
-Ничего ставить не нужно, используется компилятор C#, встроенный в Windows. Перед сборкой закройте FusionDesk, иначе запущенный exe не даст перезаписать файл.
+Nothing needs to be installed: the C# compiler built into Windows is used. Close FusionDesk before building, otherwise the running exe will block the file from being overwritten.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-Проверка сборки одной командой: собирает программу, запускает её как при входе в систему и читает журнал (стартовала ли, какие настройки и фото загружены, нет ли ошибок), а снимок островка сохраняет во временную папку.
+A one-command build check: it builds the program, starts it as it starts at logon, and reads the log (whether it started, which settings and photo were loaded, and whether there are errors). It also saves a snapshot of the island to the temporary folder.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File check.ps1
 ```
 
-## Установка на другой компьютер
+## Installing on another computer
 
-`FusionDeskSetup.exe` (из релиза на GitHub) сам скачивает `FusionDesk.zip`, проверяет его контрольную сумму (SHA-256, она зашита в установщик) и:
+`FusionDeskSetup.exe` (from the GitHub release) downloads `FusionDesk.zip` itself, checks its checksum (SHA-256, built into the installer), and:
 
-* ставит программу в `%LOCALAPPDATA%\FusionDesk`;
-* записывает оформление по умолчанию (`template\settings.ini`), если настроек ещё нет; существующий `settings.ini` не трогает;
-* если рядом лежит папка `profile` (ваши `settings.ini`, `pinned.txt` и фото `bg-*`), копирует её файлы поверх: так переносится личное оформление. Эту папку в GitHub не публикуют;
-* включает запуск вместе с Windows (задачи «FusionDesk» и «FusionDesk watchdog», как в меню программы) и открывает программу.
+* installs the program to `%LOCALAPPDATA%\FusionDesk`;
+* writes the default look (`template\settings.ini`) if there are no settings yet; an existing `settings.ini` is left alone;
+* if a `profile` folder is next to it (your `settings.ini`, `pinned.txt` and `bg-*` photos), copies its files over the installed ones, so your personal look is carried over. This folder is not published on GitHub;
+* turns on starting with Windows (the "FusionDesk" and "FusionDesk watchdog" tasks, as in the program menu) and opens the program.
 
-Установщик не подписан, поэтому Windows SmartScreen может показать предупреждение.
+The installer is not signed, so Windows SmartScreen may show a warning.
 
-Ключи: `/silent` (без окна), `/noautostart`, `/nolaunch`, `/dir:<папка>`, `/settings:<папка>`, `/profile:<папка>`, `/zip:<архив на этом компьютере>`, `/url:<адрес архива>`. Журнал: `%TEMP%\FusionDeskSetup.log`. Коды выхода: 0 — готово, 1 — архив не скачан или не найден, 2 — контрольная сумма не совпала, 3 — архив повреждён, 4 — файл не записан, 5 — прочая ошибка.
+Command-line switches: `/silent` (no window), `/noautostart`, `/nolaunch`, `/dir:<folder>`, `/settings:<folder>`, `/profile:<folder>`, `/zip:<archive on this computer>`, `/url:<archive address>`. Log: `%TEMP%\FusionDeskSetup.log`. Exit codes: 0 — done; 1 — the archive was not downloaded or not found; 2 — the checksum does not match; 3 — the archive is damaged; 4 — a file could not be written; 5 — other error.
 
-### Выпуск
+### Releasing
 
-`release.ps1 -Owner <логин GitHub>` собирает в `dist\` три файла: `FusionDesk.zip`, `FusionDeskSetup.exe` и `SHA256SUMS.txt`. Адрес архива в установщике: `https://github.com/<логин>/FusionDesk/releases/latest/download/FusionDesk.zip`. Загрузите все три файла в релиз. После любого изменения программы запускайте `release.ps1` заново и выкладывайте новый установщик: контрольная сумма зашивается в установщик, поэтому старый установщик к новому архиву не подойдёт.
+`release.ps1 -Owner <GitHub username>` builds three files into `dist\`: `FusionDesk.zip`, `FusionDeskSetup.exe` and `SHA256SUMS.txt`. The archive address built into the installer is `https://github.com/<username>/FusionDesk/releases/latest/download/FusionDesk.zip`. Upload all three files to the release. After any change to the program, run `release.ps1` again and publish the new installer: the checksum is built into the installer, so an old installer will not accept a new archive.
 
-## Удаление
+## Uninstalling
 
-Двойной щелчок по `Uninstall FusionDesk.cmd` (рядом должен лежать `uninstall.ps1`). Скрипт сначала покажет, что найдёт, и спросит подтверждение. Он:
+Double-click `Uninstall FusionDesk.cmd` (`uninstall.ps1` must be in the same folder). The script first shows what it finds and asks for confirmation. It:
 
-* удаляет задачи автозапуска `FusionDesk` и `FusionDesk watchdog` и запись автозапуска в реестре, если она есть;
-* закрывает программу;
-* показывает панель задач Windows и возвращает рабочую область, которую FusionDesk запомнил в `bar.wa`, и сбрасывает цвет панели;
-* удаляет папки `%LOCALAPPDATA%\FusionDesk` (программа и копии) и `%APPDATA%\FusionDesk` (настройки, фото, журнал) и остатки установщика в `%TEMP%`.
+* removes the `FusionDesk` and `FusionDesk watchdog` startup tasks and the registry startup entry, if there is one;
+* closes the program;
+* shows the Windows taskbar again, restores the work area that FusionDesk saved in `bar.wa`, and resets the taskbar colour;
+* deletes the folders `%LOCALAPPDATA%\FusionDesk` (the program and its backups) and `%APPDATA%\FusionDesk` (settings, photos, log), and leftover installer files in `%TEMP%`.
 
-Перед удалением настройки и фото сохраняются в архив `FusionDesk-backup-….zip` на рабочем столе. Если архив не нужен, ответьте «н» или запустите `uninstall.ps1 -NoBackup`. Проверка без изменений: `uninstall.ps1 -DryRun`.
+Before deleting, your settings and photos are saved to a `FusionDesk-backup-….zip` archive on the desktop. At the first prompt, type **y** (yes) to continue; any other answer cancels. At the second prompt, type **n** (no) to skip the archive. You can also run `uninstall.ps1 -NoBackup` to skip the archive, or `uninstall.ps1 -DryRun` to see what would be removed without changing anything.
 
-## Ограничения
+## Limitations
 
-* Трей скрыт вместе с панелью, поэтому программы из трея собраны в стрелочке ^ меню островка. Системные значки (Wi-Fi, звук, батарея, часы) там не показываются. Значок FusionDesk в трее есть, но трей скрыт, поэтому меню FusionDesk открывается правым кликом по островку или кнопкой ⚙. Меню, которое Windows показывает по правому клику на значок программы (её собственные пункты, например «Выход»), здесь не воспроизводится: правый клик в стрелочке даёт список действий FusionDesk. Полное меню программы можно получить только из настоящего трея, который сейчас скрыт.
-* Программы без окна (только значок в трее) открыть нельзя: FusionDesk не умеет нажимать на значки других программ, поэтому такие строки тусклые. Список строится по записям Windows о значках, поэтому программа, которая убрала свой значок, может оставаться в списке, пока работает.
-* Не реализовано: центр уведомлений, календарь, яркость, режим «в самолёте» и ночной свет. В быстрых переключателях их нет.
-* Уведомления о сообщениях видны только у приложений, которые пишут число непрочитанного в заголовок окна. Чтение сообщений Windows и центр уведомлений программе недоступны.
-* Wi-Fi и Bluetooth переключаются сразу: выключенный Wi-Fi разрывает интернет.
-* У части приложений Windows не отдаёт иконку — тогда вместо неё буква на цветном фоне.
-* Список приложений перечитывается не чаще раза в 5 минут, когда открываете меню, поэтому новые программы появятся без перезапуска.
-* Если FusionDesk аварийно завершился, нижняя панель остаётся скрытой. Запуск FusionDesk снова её скрывает. Вернуть панель можно правым кликом по островку и снятием «Скрыть нижнюю панель Windows (вместо неё островок)».
-* Язык относится к островку, меню FusionDesk (⚙ и правый клик по островку), поиску и сообщениям при запуске. Виджеты на рабочем столе и их собственное меню пока остаются на русском.
+* The tray is hidden along with the taskbar, so programs from the tray are gathered in the chevron ^ panel of the island's menu. System icons (Wi-Fi, sound, battery, clock) are not shown there. The FusionDesk icon is in the tray, but since the tray is hidden, the FusionDesk menu opens with a right-click on the island or the ⚙ button. The menu that Windows shows on a right-click on a program's tray icon (its own items, such as "Exit") is not reproduced here: a right-click in the chevron panel gives a list of FusionDesk actions. The full menu of a program can only be reached from the real tray, which is currently hidden.
+* Programs with no window (only a tray icon) cannot be opened: FusionDesk cannot click the icons of other programs, so such rows are dimmed. The list is built from Windows' records of tray icons, so a program that has removed its icon may stay in the list while it is running.
+* Not implemented: the notification centre, calendar, brightness, airplane mode and night light. They are not in the quick switches.
+* Message notifications are shown only for apps that write an unread count into the window title. The program cannot read Windows messages or the notification centre.
+* Wi-Fi and Bluetooth switch at once: turning Wi-Fi off cuts off the internet.
+* For some apps Windows does not provide an icon; a letter on a coloured background is shown instead.
+* The app list is re-read at most once every 5 minutes, when you open the menu, so new programs appear without a restart.
+* If FusionDesk crashes, the taskbar stays hidden. Starting FusionDesk hides it again. To bring the taskbar back, right-click the island and uncheck "Hide the Windows bottom bar (the island replaces it)".
 
-## Стилизация панели задач
+## Taskbar styling
 
-Режимы «Панель задач» (прозрачная, цветная, размытие, акрил) действуют только на показанную нижнюю панель. На Windows 11 панель нарисована на XAML, и этим способом её не перекрасить. Поэтому по умолчанию панель скрыта.
+The Taskbar modes (Transparent, Coloured, Blur, Acrylic) apply only to the taskbar while it is shown. On Windows 11 the taskbar is drawn with XAML, and this method cannot recolour it. That is why the taskbar is hidden by default.
 
-## TranslucentTB и Rainmeter
+## TranslucentTB and Rainmeter
 
-FusionDesk их не использует и не требует. Если они всё ещё запускаются вместе с Windows, отключите их автозапуск в Диспетчере задач → «Автозагрузка».
+FusionDesk does not use or require them. If they still start with Windows, turn off their startup in Task Manager → "Startup apps".
 
-## Экспериментальное
+## Experimental
 
-Папка `native\` — FusionTap: попытка сделать панель Windows 11 прозрачной изнутри `explorer.exe` (XAML-модуль, подключаемый через XAML diagnostics). Программа его пока не загружает (в исходниках нет вызова `InjectTap`), поэтому в `build.ps1` он не входит. Собирается отдельно скриптом `native\build-native.cmd`, для этого нужна Visual Studio с C++.
+The `native\` folder contains FusionTap: an attempt to make the Windows 11 taskbar transparent from inside `explorer.exe` (a XAML module loaded through XAML diagnostics). The program does not load it yet (the sources have no call to `InjectTap`), so it is not included in `build.ps1`. It is built separately with `native\build-native.cmd`, which needs Visual Studio with C++.

@@ -1,7 +1,6 @@
-﻿# Проверка сборки FusionDesk. Собирает программу, запускает её так же, как при входе в систему (задача FusionDesk, если она
-# есть), и читает журнал: стартовала ли программа, какие настройки и фото загружены, нет ли ошибок после запуска.
-# В конце сохраняет снимок островка в папку временных файлов: его можно открыть и посмотреть.
-# Запуск из папки проекта: powershell -ExecutionPolicy Bypass -File check.ps1
+﻿# Checks the FusionDesk build. It builds the program, starts it the same way it starts at logon (the FusionDesk task, if there is one), and reads the log: whether the program started, which settings and photo were loaded, and whether there were errors after the start.
+# At the end it saves a snapshot of the island to the temporary folder, where you can open it and look at it.
+# Run from the project folder: powershell -ExecutionPolicy Bypass -File check.ps1
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -24,42 +23,42 @@ function Get-LogSince([datetime]$since) {
     return $result
 }
 
-Write-Host '== Остановка текущей программы'
+Write-Host '== Stopping the running program'
 Get-Process -Name FusionDesk -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 800
 
-Write-Host '== Сборка'
+Write-Host '== Build'
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'build.ps1')
-if ($LASTEXITCODE -ne 0) { Write-Host 'РЕЗУЛЬТАТ: сборка не прошла'; exit 1 }
+if ($LASTEXITCODE -ne 0) { Write-Host 'RESULT: the build failed'; exit 1 }
 
-Write-Host '== Запуск'
+Write-Host '== Start'
 $started = Get-Date
 cmd /c "schtasks /query /tn FusionDesk >nul 2>nul"
 if ($LASTEXITCODE -eq 0) {
     schtasks /run /tn FusionDesk > $null
-    Write-Host '   через задачу FusionDesk (как при входе в систему)'
+    Write-Host '   through the FusionDesk task (as at logon)'
 } else {
     Start-Process -FilePath $exe -WorkingDirectory $bin
-    Write-Host '   напрямую: задачи FusionDesk нет'
+    Write-Host '   directly: there is no FusionDesk task'
 }
 
-Write-Host '== Ожидание START в журнале (до 30 с)'
+Write-Host '== Waiting for START in the log (up to 30 s)'
 $since = $started.AddSeconds(-2)
 $deadline = (Get-Date).AddSeconds(30)
 do {
     Start-Sleep -Milliseconds 500
     $seen = Get-LogSince $since
 } while (-not $seen.ContainsKey('START') -and (Get-Date) -lt $deadline)
-if (-not $seen.ContainsKey('START')) { Write-Host 'РЕЗУЛЬТАТ: START не появился в журнале, программа не запустилась'; exit 1 }
+if (-not $seen.ContainsKey('START')) { Write-Host 'RESULT: START did not appear in the log; the program did not start'; exit 1 }
 
 Start-Sleep -Seconds 5   # the island draws its first frames and reads the photo
 $seen = Get-LogSince $since
 
 Write-Host ''
-Write-Host ('START: есть, процессов FusionDesk: ' + @(Get-Process -Name FusionDesk -ErrorAction SilentlyContinue).Count)
-if ($seen.ContainsKey('SETTINGS')) { Write-Host ('Настройки: ' + $seen['SETTINGS']) } else { Write-Host 'Настройки: строки SETTINGS нет' }
+Write-Host ('START: yes, FusionDesk processes: ' + @(Get-Process -Name FusionDesk -ErrorAction SilentlyContinue).Count)
+if ($seen.ContainsKey('SETTINGS')) { Write-Host ('Settings: ' + $seen['SETTINGS']) } else { Write-Host 'Settings: no SETTINGS line' }
 $bad = @('LOOK', 'UI', 'FATAL') | Where-Object { $seen.ContainsKey($_) }
-if ($bad) { Write-Host ('ОШИБКИ после запуска: ' + ($bad -join ', ') + ' (смотрите журнал)') } else { Write-Host 'Ошибок после запуска нет' }
+if ($bad) { Write-Host ('ERRORS after the start: ' + ($bad -join ', ') + ' (see the log)') } else { Write-Host 'No errors after the start' }
 
 Add-Type -TypeDefinition @'
 using System.Runtime.InteropServices;
@@ -77,5 +76,5 @@ $g.CopyFromScreen([int](($screen.Width - $w) / 2), 0, 0, 0, $bmp.Size)
 $g.Dispose()
 $bmp.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png)
 $bmp.Dispose()
-Write-Host ('Снимок островка: ' + $shot)
-Write-Host 'РЕЗУЛЬТАТ: запуск проверен, снимок смотрите глазами.'
+Write-Host ('Island snapshot: ' + $shot)
+Write-Host 'RESULT: the start was checked; look at the snapshot yourself.'

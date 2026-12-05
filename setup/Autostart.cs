@@ -31,12 +31,12 @@ namespace FusionDeskSetup
             {
                 File.WriteAllText(file, xml, System.Text.Encoding.Unicode);   // schtasks reads this UTF-16 file
                 int code = RunSchtasks("/create /f /tn \"" + name + "\" /xml \"" + file + "\"");
-                say((code == 0 ? "Задача записана: " : "Задача не записалась (код " + code + "): ") + name);
+                say((code == 0 ? "Task saved: " : "Task was not saved (code " + code + "): ") + name);
                 return code == 0;
             }
             catch (Exception ex)
             {
-                say("Задача " + name + ": " + ex.Message);
+                say("Task " + name + ": " + ex.Message);
                 return false;
             }
             finally

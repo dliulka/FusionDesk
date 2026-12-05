@@ -28,31 +28,31 @@ namespace FusionDesk
         // Settings pages with Russian and English keywords (lower case)
         static readonly Page[] PageTable =
         {
-            new Page("Wi-Fi", "wi-fi wifi сеть беспроводная интернет network", "ms-settings:network-wifi"),
-            new Page("Bluetooth", "bluetooth блютуз устройства devices", "ms-settings:bluetooth"),
-            new Page("Звук", "звук громкость динамики микрофон sound volume", "ms-settings:sound"),
-            new Page("Экран", "экран дисплей разрешение яркость монитор display screen", "ms-settings:display"),
-            new Page("Питание и спящий режим", "питание сон спящий режим батарея power sleep", "ms-settings:powersleep"),
-            new Page("Сеть и интернет", "сеть интернет прокси network internet proxy", "ms-settings:network"),
-            new Page("Режим полёта", "режим полета полёта авиарежим airplane flight", "ms-settings:network-airplanemode"),
-            new Page("VPN", "vpn впн", "ms-settings:network-vpn"),
-            new Page("Точка доступа", "точка доступа hotspot мобильный", "ms-settings:network-mobilehotspot"),
-            new Page("Уведомления", "уведомления оповещения notifications", "ms-settings:notifications"),
-            new Page("Фокусировка", "фокусировка не беспокоить focus quiet hours", "ms-settings:quiethours"),
-            new Page("Ночной свет", "ночной свет night light", "ms-settings:nightlight"),
-            new Page("Обновление Windows", "обновление обновления windows update", "ms-settings:windowsupdate"),
-            new Page("Приложения и возможности", "приложения удаление программы apps uninstall", "ms-settings:appsfeatures"),
-            new Page("Автозагрузка", "автозагрузка автозапуск startup", "ms-settings:startupapps"),
-            new Page("Учётные записи", "учетные записи аккаунт пользователь account", "ms-settings:yourinfo"),
-            new Page("Дата и время", "дата время часовой пояс date time clock", "ms-settings:dateandtime"),
-            new Page("Язык и регион", "язык раскладка регион language keyboard", "ms-settings:regionlanguage"),
-            new Page("Мышь", "мышь указатель mouse pointer", "ms-settings:mousetouchpad"),
-            new Page("Персонализация", "персонализация тема темы фон цвета personalization theme", "ms-settings:personalization"),
-            new Page("Конфиденциальность", "конфиденциальность камера микрофон privacy camera", "ms-settings:privacy"),
-            new Page("Хранилище", "хранилище диск место очистка storage disk", "ms-settings:storagesense"),
-            new Page("О системе", "о системе характеристики процессор about system", "ms-settings:about"),
-            new Page("Диспетчер задач", "диспетчер задач процессы task manager", "taskmgr"),
-            new Page("Панель управления", "панель управления control panel", "control"),
+            new Page("Wi-Fi", "wi-fi wifi network wireless internet", "ms-settings:network-wifi"),
+            new Page("Bluetooth", "bluetooth devices", "ms-settings:bluetooth"),
+            new Page("Sound", "sound volume speakers microphone", "ms-settings:sound"),
+            new Page("Display", "display screen resolution brightness monitor", "ms-settings:display"),
+            new Page("Power & sleep", "power sleep battery", "ms-settings:powersleep"),
+            new Page("Network & internet", "network internet proxy", "ms-settings:network"),
+            new Page("Airplane mode", "airplane mode flight", "ms-settings:network-airplanemode"),
+            new Page("VPN", "vpn", "ms-settings:network-vpn"),
+            new Page("Mobile hotspot", "hotspot mobile", "ms-settings:network-mobilehotspot"),
+            new Page("Notifications", "notifications alerts", "ms-settings:notifications"),
+            new Page("Focus", "focus quiet hours do not disturb", "ms-settings:quiethours"),
+            new Page("Night light", "night light", "ms-settings:nightlight"),
+            new Page("Windows Update", "windows update updates", "ms-settings:windowsupdate"),
+            new Page("Apps & features", "apps uninstall programs features", "ms-settings:appsfeatures"),
+            new Page("Startup apps", "startup apps autostart", "ms-settings:startupapps"),
+            new Page("Accounts", "accounts account user", "ms-settings:yourinfo"),
+            new Page("Date & time", "date time timezone clock", "ms-settings:dateandtime"),
+            new Page("Language & region", "language keyboard region", "ms-settings:regionlanguage"),
+            new Page("Mouse", "mouse pointer", "ms-settings:mousetouchpad"),
+            new Page("Personalisation", "personalisation theme themes background colours", "ms-settings:personalization"),
+            new Page("Privacy", "privacy camera microphone", "ms-settings:privacy"),
+            new Page("Storage", "storage disk space cleanup", "ms-settings:storagesense"),
+            new Page("About", "about system specs processor", "ms-settings:about"),
+            new Page("Task Manager", "task manager processes", "taskmgr"),
+            new Page("Control Panel", "control panel", "control"),
         };
 
         static readonly Regex NotSafe = new Regex(@"[^\p{L}\p{N} ._\-]");
@@ -84,7 +84,7 @@ namespace FusionDesk
             {
                 int s = Score(a.Name, q);
                 if (s > 0)
-                    scored.Add(new KeyValuePair<int, SearchItem>(s, new SearchItem { Kind = SearchItem.KindApp, Title = a.Name, Sub = "Приложение", Target = a.Path }));
+                    scored.Add(new KeyValuePair<int, SearchItem>(s, new SearchItem { Kind = SearchItem.KindApp, Title = a.Name, Sub = "App", Target = a.Path }));
             }
             return Best(scored, max);
         }
@@ -100,7 +100,7 @@ namespace FusionDesk
                 if (s == 0 && p.Keys.IndexOf(q, StringComparison.Ordinal) >= 0) s = 20;
                 if (s > 0) s += 5;   // a settings page ranks a little above an app with the same match
                 if (s > 0)
-                    scored.Add(new KeyValuePair<int, SearchItem>(s, new SearchItem { Kind = SearchItem.KindSetting, Title = p.Title, Sub = "Параметры Windows", Target = p.Target }));
+                    scored.Add(new KeyValuePair<int, SearchItem>(s, new SearchItem { Kind = SearchItem.KindSetting, Title = p.Title, Sub = "Windows Settings", Target = p.Target }));
             }
             return Best(scored, max);
         }
@@ -111,8 +111,8 @@ namespace FusionDesk
             return new SearchItem
             {
                 Kind = SearchItem.KindWeb,
-                Title = Loc.T("Искать в интернете: ") + q,
-                Sub = "Откроется в браузере",
+                Title = "Search the web: " + q,
+                Sub = "Opens in the browser",
                 Target = "https://www.bing.com/search?q=" + Uri.EscapeDataString(q)
             };
         }

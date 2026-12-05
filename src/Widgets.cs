@@ -41,8 +41,8 @@ namespace FusionDesk
             }
             Location = new Point(x, y);
 
-            menu.Items.Add("Скрыть «" + title + "»", null, delegate { Enabled2 = false; Hide(); if (Changed != null) Changed(this, EventArgs.Empty); });
-            var lockItem = new ToolStripMenuItem("Заблокировать позиции виджетов");
+            menu.Items.Add("Hide “" + title + "”", null, delegate { Enabled2 = false; Hide(); if (Changed != null) Changed(this, EventArgs.Empty); });
+            var lockItem = new ToolStripMenuItem("Lock widget positions");
             lockItem.Click += delegate { S.SetBool("widgets.locked", !S.GetBool("widgets.locked", false)); };
             menu.Opening += delegate { lockItem.Checked = S.GetBool("widgets.locked", false); };
             menu.Items.Add(lockItem);
@@ -125,7 +125,7 @@ namespace FusionDesk
 
     class DiskWidget : Widget
     {
-        public DiskWidget(Settings s) : base("disks", "Диски", s, Gfx.S(300), Gfx.S(44 + 44 * Math.Max(1, Count())), 0) { }
+        public DiskWidget(Settings s) : base("disks", "Disks", s, Gfx.S(300), Gfx.S(44 + 44 * Math.Max(1, Count())), 0) { }
 
         protected override bool DefaultEnabled { get { return false; } }
 
@@ -145,7 +145,7 @@ namespace FusionDesk
 
         protected override void Draw(Graphics g)
         {
-            Header(g, "Диски");
+            Header(g, "Disks");
             float x = Gfx.Sf(18), w = W - Gfx.Sf(36), y = Gfx.Sf(34);
             int i = 0;
             foreach (var d in Drives())
@@ -155,7 +155,7 @@ namespace FusionDesk
                 string name = d.Name.TrimEnd('\\');
                 try { if (!string.IsNullOrEmpty(d.VolumeLabel)) name += "  " + d.VolumeLabel; } catch { }
                 Gfx.Text(g, name, Gfx.F(13, FontStyle.Regular), Fg, x, y);
-                Gfx.TextIn(g, string.Format("свободно {0:0} из {1:0} ГБ", free, total), Gfx.F(12, FontStyle.Regular), Dim,
+                Gfx.TextIn(g, string.Format("{0:0} of {1:0} GB free", free, total), Gfx.F(12, FontStyle.Regular), Dim,
                     new RectangleF(x, y, w, Gfx.Sf(20)), StringAlignment.Far, StringAlignment.Near);
                 float frac = (float)((total - free) / Math.Max(0.001, total));
                 Gfx.Bar(g, new RectangleF(x, y + Gfx.Sf(22), w, Gfx.Sf(6)), frac,

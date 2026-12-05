@@ -44,7 +44,7 @@ namespace FusionDesk
         Point cursorNow;                             // the pointer, read once per step and per frame (Hovered uses it)
         Bitmap frame;                                // the window's bitmap, kept: a new one each frame is a large allocation
 
-        // expanded panel: the flyout under the arrow beside "Показывать нагрузку", and the transparency bar while it is dragged
+        // expanded panel: the flyout under the arrow beside "Show system load", and the transparency bar while it is dragged
         bool statsFlyOpen, dragTrans;
         float statsFlyA;                    // how far the flyout is open, 0..1
         DateTime flyLeftAt = DateTime.MinValue;
@@ -147,7 +147,6 @@ namespace FusionDesk
         public Island(Settings s, MediaService m)
         {
             S = s; M = m;
-            Loc.Refresh(s.Get("ui.language", "auto"));
             FW = Gfx.S(MenuW + 40); FH = Gfx.S(MenuH + 30);
             Size = new Size(FW, FH);
             TopMost = true;
@@ -202,11 +201,11 @@ namespace FusionDesk
         {
             var l = new List<Seg>();
             if (Item("time")) l.Add(new Seg { Label = "", Value = DateTime.Now.ToString("HH:mm"), Color = Color.White });
-            if (Item("cpu")) l.Add(new Seg { Label = "ЦП", Value = string.Format("{0:0}%", SysMonitor.Cpu), Color = SysMonitor.Cpu >= 85 ? Red : Accent });
-            if (Item("ram")) l.Add(new Seg { Label = "ОЗУ", Value = string.Format("{0:0}%", SysMonitor.MemPct), Color = SysMonitor.MemPct >= 85 ? Red : Accent });
+            if (Item("cpu")) l.Add(new Seg { Label = "CPU", Value = string.Format("{0:0}%", SysMonitor.Cpu), Color = SysMonitor.Cpu >= 85 ? Red : Accent });
+            if (Item("ram")) l.Add(new Seg { Label = "RAM", Value = string.Format("{0:0}%", SysMonitor.MemPct), Color = SysMonitor.MemPct >= 85 ? Red : Accent });
             if (Item("net")) l.Add(new Seg { Label = "↓", Value = Gfx.Speed(SysMonitor.Down), Color = Accent });
             bool chg; int bat = SysMonitor.Battery(out chg);
-            if (Item("bat") && bat >= 0) l.Add(new Seg { Label = "БАТ", Value = bat + "%", Color = bat <= 20 && !chg ? Red : Accent });
+            if (Item("bat") && bat >= 0) l.Add(new Seg { Label = "BAT", Value = bat + "%", Color = bat <= 20 && !chg ? Red : Accent });
             return l;
         }
 
@@ -352,7 +351,7 @@ namespace FusionDesk
                 foreach (var u in Unread.Scan(Pins.All()))
                 {
                     noticeTitle = u.Key;
-                    noticeText = Loc.T("Непрочитано") + ": " + u.Value;
+                    noticeText = "Unread" + ": " + u.Value;
                     noticeUntil = now.AddSeconds(5);
                     lastRender = DateTime.MinValue;
                 }
@@ -701,7 +700,7 @@ namespace FusionDesk
         /// <summary>The countdown has run out: a notice says so, with the system sound, and the open panel shows it too.</summary>
         void TimerFinished()
         {
-            Notice(Loc.T("Таймер"), Loc.T("Время вышло"), 8);
+            Notice("Timer", "Time is up", 8);
             try { System.Media.SystemSounds.Exclamation.Play(); } catch { }
         }
 
@@ -727,8 +726,8 @@ namespace FusionDesk
             TimeSpan shown = timerStopwatch ? StopwatchNow(now) : CountdownNow(now);
 
             // the switch between the two, and the close button
-            Chip(g, new RectangleF(pad, Px(12), Px(147), Px(26)), "Секундомер", timerStopwatch, true, a, delegate { SetTimerKind(true); });
-            Chip(g, new RectangleF(pad + Px(153), Px(12), Px(147), Px(26)), "Таймер", !timerStopwatch, true, a, delegate { SetTimerKind(false); });
+            Chip(g, new RectangleF(pad, Px(12), Px(147), Px(26)), "Stopwatch", timerStopwatch, true, a, delegate { SetTimerKind(true); });
+            Chip(g, new RectangleF(pad + Px(153), Px(12), Px(147), Px(26)), "Timer", !timerStopwatch, true, a, delegate { SetTimerKind(false); });
             IconButton(g, (char)0xE8BB, right - Px(26), Px(12), Px(26), a, true, delegate { CloseTimer(); });
 
             // the time in large figures; a countdown that has run out shows it in the accent colour
@@ -751,7 +750,7 @@ namespace FusionDesk
                 {
                     int m = minutes[i];
                     var r = new RectangleF(pad + i * (presetW + Px(6)), Px(102), presetW, Px(24));
-                    Chip(g, r, m + " " + Loc.T("мин"), false, true, a, delegate { StartCountdown(TimeSpan.FromMinutes(m)); });
+                    Chip(g, r, m + " " + "min", false, true, a, delegate { StartCountdown(TimeSpan.FromMinutes(m)); });
                 }
             }
 
@@ -759,14 +758,14 @@ namespace FusionDesk
             float by = Px(136), bh = Px(30), bw = Px(110), sw = Px(100), gap = Px(8);
             float total = timerStopwatch ? bw + gap + sw + gap + sw : bw + gap + sw;
             float x0 = pad + (w - total) / 2f;
-            Chip(g, new RectangleF(x0, by, bw, bh), running ? "Пауза" : "Пуск", running, true, a, delegate { ToggleTimerRun(); });
+            Chip(g, new RectangleF(x0, by, bw, bh), running ? "Pause" : "Start", running, true, a, delegate { ToggleTimerRun(); });
             float resetX = x0 + bw + gap;
             if (timerStopwatch)
             {
-                Chip(g, new RectangleF(x0 + bw + gap, by, sw, bh), "Круг", false, running, a, delegate { AddLap(); });
+                Chip(g, new RectangleF(x0 + bw + gap, by, sw, bh), "Lap", false, running, a, delegate { AddLap(); });
                 resetX = x0 + bw + gap + sw + gap;
             }
-            Chip(g, new RectangleF(resetX, by, sw, bh), "Сброс", false, true, a, delegate { ResetTimer(); });
+            Chip(g, new RectangleF(resetX, by, sw, bh), "Reset", false, true, a, delegate { ResetTimer(); });
         }
 
         // ---------------- files dragged onto the island ----------------
@@ -780,7 +779,7 @@ namespace FusionDesk
             string badge = dropExt.Length > 1 && dropExt.Length <= 5 ? dropExt.Substring(1).ToUpperInvariant() : "...";
             Gfx.TextIn(g, badge, Gfx.Semi(12), Gfx.A(Color.White, a), r, StringAlignment.Center, StringAlignment.Center);
             float tx = pad + s + Gfx.Sf(12), w = cw - tx - Gfx.Sf(20);
-            Gfx.TextIn(g, Loc.T("Открыть в программе"), Gfx.Semi(14), Gfx.A(Color.White, a),
+            Gfx.TextIn(g, "Open in program", Gfx.Semi(14), Gfx.A(Color.White, a),
                 new RectangleF(tx, Gfx.Sf(12), w, Gfx.Sf(20)), StringAlignment.Near, StringAlignment.Near);
             Gfx.TextIn(g, dropName, Gfx.F(12, FontStyle.Regular), Gfx.A(Dim, a),
                 new RectangleF(tx, Gfx.Sf(34), w, Gfx.Sf(18)), StringAlignment.Near, StringAlignment.Near);
@@ -838,22 +837,22 @@ namespace FusionDesk
             string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
             if (Array.IndexOf(RunnableExtensions, ext) >= 0)
             {
-                Notice(name, Loc.T("Программы перетаскиванием не запускаются"), 5);
+                Notice(name, "Programs are not started by a drop", 5);
                 return;
             }
             try
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
-                Notice(name, Loc.T("Открываю"), 3);
+                Notice(name, "Opening", 3);
             }
             catch (System.ComponentModel.Win32Exception)
             {
-                Notice(name, Loc.T("Нет программы для этого файла"), 5);
+                Notice(name, "No program for this file", 5);
             }
             catch (Exception ex)
             {
                 Program.Log("DROP", ex);
-                Notice(name, Loc.T("Не открылся"), 5);
+                Notice(name, "Could not open", 5);
             }
         }
 
@@ -1266,8 +1265,8 @@ namespace FusionDesk
             var artR = new RectangleF(pad, pad, art, art);
             if (info != null && info.Art != null) Gfx.Image(g, info.Art, artR, Gfx.Sf(14), a); else Note(g, artR, a);
 
-            string title = info != null && info.Title.Length > 0 ? info.Title : "Ничего не играет";
-            string artist = info != null ? info.Artist : "Включите музыку или видео";
+            string title = info != null && info.Title.Length > 0 ? info.Title : "Nothing is playing";
+            string artist = info != null ? info.Artist : "Play some music or a video";
             Gfx.TextIn(g, title, Gfx.Semi(16), white, new RectangleF(tx, Gfx.Sf(20), tw2, Gfx.Sf(24)), StringAlignment.Near, StringAlignment.Near);
             Gfx.TextIn(g, artist, Gfx.F(13, FontStyle.Regular), dim, new RectangleF(tx, Gfx.Sf(45), tw2, Gfx.Sf(20)), StringAlignment.Near, StringAlignment.Near);
             if (info != null) Equalizer(g, rx - Gfx.Sf(40), Gfx.Sf(77), Gfx.Sf(12), info.Playing, a);
@@ -1298,8 +1297,8 @@ namespace FusionDesk
                 delegate { OpenTimer(); });
 
             // the date: a click opens the calendar under it, and the date lights up under the pointer
-            string date = now.ToString("ddd, d MMM", Loc.Culture);
-            float dateW = g.MeasureString(Loc.T(date), Gfx.F(11, FontStyle.Regular)).Width;
+            string date = now.ToString("ddd, d MMM", System.Globalization.CultureInfo.InvariantCulture);
+            float dateW = g.MeasureString(date, Gfx.F(11, FontStyle.Regular)).Width;
             dateBox = new RectangleF(rx + colW - dateW - Gfx.Sf(10), Gfx.Sf(18), dateW + Gfx.Sf(20), Gfx.Sf(22));
             if (Hovered(dateBox)) Gfx.FillRound(g, dateBox, Gfx.Sf(8), Gfx.A(Color.FromArgb(30, 255, 255, 255), a));
             Gfx.TextIn(g, date, Gfx.F(11, FontStyle.Regular), dim,
@@ -1307,7 +1306,7 @@ namespace FusionDesk
             AddHit(dateBox, delegate { SetCal(!calOpen); });
 
             bool master = ShowSystem;
-            SwitchRow(g, rx, Gfx.Sf(54), colW, "Показывать нагрузку", Gfx.Semi(13), master, true, a, delegate { ShowSystem = !ShowSystem; });
+            SwitchRow(g, rx, Gfx.Sf(54), colW, "Show system load", Gfx.Semi(13), master, true, a, delegate { ShowSystem = !ShowSystem; });
             DrawStatsArrow(g, a, master);
             DrawTransparency(g, a);
         }
@@ -1316,7 +1315,7 @@ namespace FusionDesk
         static float ExpColW { get { return Gfx.Sf(226); } }
         float ExpColX { get { return cw - Gfx.Sf(18) - ExpColW; } }
 
-        /// <summary>The row under "Показывать нагрузку". Hovering it opens the flyout.</summary>
+        /// <summary>The row under "Show system load". Hovering it opens the flyout.</summary>
         RectangleF StatsArrowRect() { return new RectangleF(ExpColX, Gfx.Sf(80), ExpColW, Gfx.Sf(22)); }
 
         /// <summary>The transparency bar, under its label; dragging it sets the transparency.</summary>
@@ -1348,8 +1347,8 @@ namespace FusionDesk
         /// <summary>The readouts the flyout offers, in their order: id and label.</summary>
         List<string[]> StatItems()
         {
-            var items = new List<string[]> { new[] { "time", "Время" }, new[] { "cpu", "ЦП" }, new[] { "ram", "ОЗУ" }, new[] { "net", "Сеть" } };
-            if (HasBattery) items.Add(new[] { "bat", "Батарея" });
+            var items = new List<string[]> { new[] { "time", "Time" }, new[] { "cpu", "CPU" }, new[] { "ram", "RAM" }, new[] { "net", "Network" } };
+            if (HasBattery) items.Add(new[] { "bat", "Battery" });
             return items;
         }
 
@@ -1400,7 +1399,7 @@ namespace FusionDesk
         {
             string prof = Look.ProfileOf(inGame);
             int v = Look.Transparency(S, prof);
-            Gfx.TextIn(g, inGame ? "Прозрачность в игре" : "Прозрачность", Gfx.F(11, FontStyle.Regular), Gfx.A(Dim, a),
+            Gfx.TextIn(g, inGame ? "Transparency in game" : "Transparency", Gfx.F(11, FontStyle.Regular), Gfx.A(Dim, a),
                 new RectangleF(ExpColX, Gfx.Sf(112), ExpColW - Gfx.Sf(50), Gfx.Sf(16)), StringAlignment.Near, StringAlignment.Center);
             Gfx.TextIn(g, v + "%", Gfx.Semi(11), Gfx.A(Color.White, a),
                 new RectangleF(ExpColX + ExpColW - Gfx.Sf(50), Gfx.Sf(112), Gfx.Sf(50), Gfx.Sf(16)), StringAlignment.Far, StringAlignment.Center);
@@ -1424,7 +1423,7 @@ namespace FusionDesk
         }
 
         /// <summary>
-        /// The flyout under the arrow, drawn outside the island's clip: the mode ("В играх" or "Всегда") and the
+        /// The flyout under the arrow, drawn outside the island's clip: the mode ("In games" or "Always") and the
         /// readouts as chips in two columns. Its chips work only while it is open on the expanded island.
         /// </summary>
         void DrawStatsFlyout(Graphics g, float a)
@@ -1439,8 +1438,8 @@ namespace FusionDesk
             float w = (fly.Width - 2 * pad - gap) / 2f;
             float x0 = fly.X + pad, x1 = x0 + w + gap, y = fly.Y + pad;
 
-            Chip(g, new RectangleF(x0, y, w, chipH), "В играх", OnlyGames, interactive, a, delegate { OnlyGames = true; });
-            Chip(g, new RectangleF(x1, y, w, chipH), "Всегда", !OnlyGames, interactive, a, delegate { OnlyGames = false; });
+            Chip(g, new RectangleF(x0, y, w, chipH), "In games", OnlyGames, interactive, a, delegate { OnlyGames = true; });
+            Chip(g, new RectangleF(x1, y, w, chipH), "Always", !OnlyGames, interactive, a, delegate { OnlyGames = false; });
 
             y += chipH + pad;
             var items = StatItems();
@@ -1519,7 +1518,7 @@ namespace FusionDesk
                 Look.Style(S, prof), Look.Photo(S, prof), Accent);
             if (interactive) AddHit(box, delegate { }).Quiet = true;   // takes the clicks that are not on an arrow
 
-            var culture = Loc.Culture;
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
             float pad = Gfx.Sf(CalPad), headH = Gfx.Sf(CalHead), weekH = Gfx.Sf(CalWeek), cellH = Gfx.Sf(CalCell);
             float cellW = (box.Width - 2 * pad) / 7f;
             DateTime month = calMonth;
@@ -1579,21 +1578,7 @@ namespace FusionDesk
 
         // ---------------- appearance page ----------------
 
-        static readonly string[] StyleNames = { "Стекло", "Матовое", "Капелька", "Плоское", "Неон" };
-
-        /// <summary>Switches the menu's language and keeps it for the next start.</summary>
-        void SetLang(string lang)
-        {
-            S.Set("ui.language", lang);
-            Loc.Refresh(lang);
-            lastRender = DateTime.MinValue;
-        }
-
-        /// <summary>The language changed (in the menu or in Windows): the island draws its texts again.</summary>
-        public void LanguageChanged()
-        {
-            lastRender = DateTime.MinValue;
-        }
+        static readonly string[] StyleNames = { "Glass", "Matte", "Droplet", "Flat", "Neon" };
 
         /// <summary>The palette in the bottom bar: opens the appearance page, or closes it again.</summary>
         void ToggleLook()
@@ -1625,7 +1610,7 @@ namespace FusionDesk
         static bool SameRgb(Color x, Color y) { return x.R == y.R && x.G == y.G && x.B == y.B; }
 
         /// <summary>
-        /// The appearance page: the profile the choices are for ("Обычно" or "В играх"), then the colour, the style, the
+        /// The appearance page: the profile the choices are for ("Normal" or "In games"), then the colour, the style, the
         /// transparency and the photo of that profile. The island and its game look are set up separately.
         /// </summary>
         void DrawLookPage(Graphics g, float a)
@@ -1635,21 +1620,17 @@ namespace FusionDesk
             Color dim = Gfx.A(Dim, a);
             var caption = Gfx.F(10, FontStyle.Regular);
 
-            Gfx.TextIn(g, "ОФОРМЛЕНИЕ", caption, dim, new RectangleF(pad, Px(128), Px(200), Px(22)), StringAlignment.Near, StringAlignment.Center);
-            TextButton(g, new RectangleF(right - Px(132), Px(128), Px(132), Px(22)), "‹ Назад", a, true,
+            Gfx.TextIn(g, "APPEARANCE", caption, dim, new RectangleF(pad, Px(128), Px(200), Px(22)), StringAlignment.Near, StringAlignment.Center);
+            TextButton(g, new RectangleF(right - Px(132), Px(128), Px(132), Px(22)), "‹ Back", a, true,
                 delegate { menuView = ViewPinned; menuPage = 0; lastRender = DateTime.MinValue; });
-            Chip(g, new RectangleF(right - Px(132) - Px(8) - Px(94), Px(130), Px(44), Px(22)), "RU", Loc.Lang == "ru", true, a,
-                delegate { SetLang("ru"); });
-            Chip(g, new RectangleF(right - Px(132) - Px(8) - Px(44), Px(130), Px(44), Px(22)), "EN", Loc.Lang == "en", true, a,
-                delegate { SetLang("en"); });
 
-            Chip(g, new RectangleF(pad, Px(158), Px(150), Px(26)), "Обычно", p == "normal", true, a,
+            Chip(g, new RectangleF(pad, Px(158), Px(150), Px(26)), "Normal", p == "normal", true, a,
                 delegate { lookProfile = "normal"; lastRender = DateTime.MinValue; });
-            Chip(g, new RectangleF(pad + Px(156), Px(158), Px(150), Px(26)), "В играх", p == "game", true, a,
+            Chip(g, new RectangleF(pad + Px(156), Px(158), Px(150), Px(26)), "In games", p == "game", true, a,
                 delegate { lookProfile = "game"; lastRender = DateTime.MinValue; });
 
             // colour
-            Gfx.TextIn(g, "Цвет", caption, dim, new RectangleF(pad, Px(196), Px(200), Px(14)), StringAlignment.Near, StringAlignment.Center);
+            Gfx.TextIn(g, "Colour", caption, dim, new RectangleF(pad, Px(196), Px(200), Px(14)), StringAlignment.Near, StringAlignment.Center);
             Color tint = Look.Tint(S, p);
             float step = (w - Px(32)) / Swatches.Length;   // the wheel button takes the slot after the last swatch
             for (int i = 0; i < Swatches.Length; i++)
@@ -1669,7 +1650,7 @@ namespace FusionDesk
             DrawBrightness(g, tint, a, right);
 
             // style
-            Gfx.TextIn(g, "Стиль", caption, dim, new RectangleF(pad, Px(256), Px(200), Px(14)), StringAlignment.Near, StringAlignment.Center);
+            Gfx.TextIn(g, "Style", caption, dim, new RectangleF(pad, Px(256), Px(200), Px(14)), StringAlignment.Near, StringAlignment.Center);
             string style = Look.Style(S, p);
             float sw = (w - 4 * Px(6)) / Look.Styles.Length;
             for (int i = 0; i < Look.Styles.Length; i++)
@@ -1680,16 +1661,16 @@ namespace FusionDesk
             }
 
             // transparency: the same bar as in the expanded panel, dragged with the mouse
-            Gfx.TextIn(g, "Прозрачность", caption, dim, new RectangleF(pad, Px(306), Px(200), Px(14)), StringAlignment.Near, StringAlignment.Center);
+            Gfx.TextIn(g, "Transparency", caption, dim, new RectangleF(pad, Px(306), Px(200), Px(14)), StringAlignment.Near, StringAlignment.Center);
             int v = Look.Transparency(S, p);
             Gfx.TextIn(g, v + "%", Gfx.Semi(11), Gfx.A(Color.White, a),
                 new RectangleF(right - Px(60), Px(306), Px(60), Px(14)), StringAlignment.Far, StringAlignment.Center);
             Gfx.Bar(g, TransBarPage(), v / (float)Look.MaxTransparency, Gfx.A(BarColour(tint), a));
 
             // a photo behind the colour
-            Gfx.TextIn(g, "Фото фона", Gfx.F(11, FontStyle.Regular), dim, new RectangleF(pad, Px(344), Px(100), Px(26)), StringAlignment.Near, StringAlignment.Center);
-            TextButton(g, new RectangleF(pad + Px(104), Px(344), Px(150), Px(26)), "Выбрать фото…", a, true, delegate { ChoosePhoto(p); });
-            TextButton(g, new RectangleF(pad + Px(262), Px(344), Px(130), Px(26)), "Убрать фото", a,
+            Gfx.TextIn(g, "Background photo", Gfx.F(11, FontStyle.Regular), dim, new RectangleF(pad, Px(344), Px(100), Px(26)), StringAlignment.Near, StringAlignment.Center);
+            TextButton(g, new RectangleF(pad + Px(104), Px(344), Px(150), Px(26)), "Choose photo…", a, true, delegate { ChoosePhoto(p); });
+            TextButton(g, new RectangleF(pad + Px(262), Px(344), Px(130), Px(26)), "Remove photo", a,
                 S.Get("look." + p + ".photo", "").Length > 0,
                 delegate { Look.ClearPhoto(S, p); lastRender = DateTime.MinValue; });
         }
@@ -1711,7 +1692,7 @@ namespace FusionDesk
             return new RectangleF(Px(MenuW) / 2f - side / 2f, Px(164), side, side);
         }
 
-        /// <summary>The brightness slider, on the line of the "Цвет" caption.</summary>
+        /// <summary>The brightness slider, on the line of the "Colour" caption.</summary>
         static RectangleF BrightBarPage() { return new RectangleF(Px(360), Px(199), Px(168), Px(6)); }
 
         /// <summary>The slider and the space around it that takes a drag.</summary>
@@ -1770,7 +1751,7 @@ namespace FusionDesk
         {
             double h, s, v;
             Look.ToHsv(tint, out h, out s, out v);
-            Gfx.TextIn(g, "Яркость", Gfx.F(10, FontStyle.Regular), Gfx.A(Dim, a),
+            Gfx.TextIn(g, "Brightness", Gfx.F(10, FontStyle.Regular), Gfx.A(Dim, a),
                 new RectangleF(Px(300), Px(196), Px(56), Px(14)), StringAlignment.Near, StringAlignment.Center);
             Gfx.TextIn(g, ((int)Math.Round(v * 100)) + "%", Gfx.Semi(11), Gfx.A(Color.White, a),
                 new RectangleF(right - Px(44), Px(196), Px(44), Px(14)), StringAlignment.Far, StringAlignment.Center);
@@ -1867,8 +1848,8 @@ namespace FusionDesk
             {
                 using (var dlg = new OpenFileDialog
                 {
-                    Title = Loc.T("Фото для фона островка"),
-                    Filter = Loc.T("Картинки") + "|*.jpg;*.jpeg;*.png;*.bmp|" + Loc.T("Все файлы") + "|*.*"
+                    Title = "Photo for the island background",
+                    Filter = "Pictures" + "|*.jpg;*.jpeg;*.png;*.bmp|" + "All files" + "|*.*"
                 })
                 {
                     if (dlg.ShowDialog(this) == DialogResult.OK) Look.SetPhoto(S, p, dlg.FileName);
@@ -1917,7 +1898,7 @@ namespace FusionDesk
             var text = new RectangleF(box.X + Px(42), box.Y, box.Width - Px(92), box.Height);   // the language tag takes the right end
             if (query.Length == 0)
             {
-                Gfx.TextIn(g, "Поиск: приложения, параметры, файлы", Gfx.F(13, FontStyle.Regular), Gfx.A(Dim, a),
+                Gfx.TextIn(g, "Search: apps, settings, files", Gfx.F(13, FontStyle.Regular), Gfx.A(Dim, a),
                     text, StringAlignment.Near, StringAlignment.Center);
             }
             else
@@ -1967,7 +1948,7 @@ namespace FusionDesk
                 new RectangleF(r.X + Px(8), r.Y, Px(28), r.Height), StringAlignment.Center, StringAlignment.Center);
             Gfx.TextIn(g, label, Gfx.Semi(13), Gfx.A(Color.White, k),
                 new RectangleF(r.X + Px(40), r.Y + Px(9), r.Width - Px(46), Px(18)), StringAlignment.Near, StringAlignment.Center);
-            string sub = state < 0 ? "нет адаптера" : state == 2 ? "недоступен" : on ? "Вкл" : "Выкл";
+            string sub = state < 0 ? "no adapter" : state == 2 ? "unavailable" : on ? "On" : "Off";
             Gfx.TextIn(g, sub, Gfx.F(11, FontStyle.Regular), Gfx.A(on ? Color.White : Dim, k),
                 new RectangleF(r.X + Px(40), r.Y + Px(28), r.Width - Px(46), Px(16)), StringAlignment.Near, StringAlignment.Center);
             if (state == 0 || state == 1) AddHit(r, delegate { radios.Toggle(what); });
@@ -1986,7 +1967,7 @@ namespace FusionDesk
             if (known) AddHit(ib, ToggleMute);
 
             string pct = known ? Math.Round(v * 100).ToString("0") + "%" : "—";
-            Gfx.TextIn(g, "Громкость", Gfx.F(11, FontStyle.Regular), Gfx.A(Dim, a),
+            Gfx.TextIn(g, "Volume", Gfx.F(11, FontStyle.Regular), Gfx.A(Dim, a),
                 new RectangleF(r.X + Px(52), r.Y + Px(7), r.Width - Px(110), Px(16)), StringAlignment.Near, StringAlignment.Center);
             Gfx.TextIn(g, pct, Gfx.Semi(11), Gfx.A(Color.White, a),
                 new RectangleF(r.Right - Px(60), r.Y + Px(7), Px(46), Px(16)), StringAlignment.Far, StringAlignment.Center);
@@ -2006,13 +1987,13 @@ namespace FusionDesk
 
             if (menuView == ViewPinned)
             {
-                Gfx.TextIn(g, "ЗАКРЕПЛЕНО", Gfx.F(10, FontStyle.Regular), dim,
+                Gfx.TextIn(g, "PINNED", Gfx.F(10, FontStyle.Regular), dim,
                     new RectangleF(pad, Px(128), Px(200), Px(22)), StringAlignment.Near, StringAlignment.Center);
-                TextButton(g, new RectangleF(right - Px(140), Px(128), Px(140), Px(22)), "Все приложения ›", a, true,
+                TextButton(g, new RectangleF(right - Px(140), Px(128), Px(140), Px(22)), "All apps ›", a, true,
                     delegate { menuView = ViewAll; menuPage = 0; lastRender = DateTime.MinValue; });
 
                 if (pinned.Count == 0)
-                    Gfx.TextIn(g, "Откройте «Все приложения» и щёлкните правой кнопкой по нужному: он закрепится здесь",
+                    Gfx.TextIn(g, "Open “All apps” and right-click the one you want: it will be pinned here",
                         Gfx.F(12, FontStyle.Regular), dim, new RectangleF(pad, top, right - pad, 2 * tileH + gap),
                         StringAlignment.Center, StringAlignment.Center);
                 for (int i = 0; i < Math.Min(PinRows * Cols, pinned.Count); i++)
@@ -2032,12 +2013,12 @@ namespace FusionDesk
                 if (menuPage >= pages) menuPage = pages - 1;
                 if (menuPage < 0) menuPage = 0;
 
-                Gfx.TextIn(g, "ВСЕ ПРИЛОЖЕНИЯ", Gfx.F(10, FontStyle.Regular), dim,
+                Gfx.TextIn(g, "ALL APPS", Gfx.F(10, FontStyle.Regular), dim,
                     new RectangleF(pad, Px(128), Px(120), Px(22)), StringAlignment.Near, StringAlignment.Center);
-                Gfx.TextIn(g, "правый клик — закрепить или открепить", Gfx.F(10, FontStyle.Regular),
+                Gfx.TextIn(g, "right click — pin or unpin", Gfx.F(10, FontStyle.Regular),
                     Gfx.A(Color.FromArgb(90, 255, 255, 255), a), new RectangleF(pad + Px(112), Px(128), Px(240), Px(22)),
                     StringAlignment.Near, StringAlignment.Center);
-                TextButton(g, new RectangleF(right - Px(132), Px(128), Px(132), Px(22)), "‹ Закреплённые", a, true,
+                TextButton(g, new RectangleF(right - Px(132), Px(128), Px(132), Px(22)), "‹ Pinned", a, true,
                     delegate { menuView = ViewPinned; lastRender = DateTime.MinValue; });
                 float nx = right - Px(132) - Px(8) - Px(24);
                 IconButton(g, (char)0xE76C, nx, Px(128), Px(24), a, menuPage < pages - 1, delegate { menuPage++; });
@@ -2047,7 +2028,7 @@ namespace FusionDesk
                 IconButton(g, (char)0xE76B, lx - Px(24), Px(128), Px(24), a, menuPage > 0, delegate { menuPage--; });
 
                 if (apps.Count == 0)
-                    Gfx.TextIn(g, "в меню «Пуск» нет ярлыков", Gfx.F(12, FontStyle.Regular), dim,
+                    Gfx.TextIn(g, "there are no shortcuts in the Start menu", Gfx.F(12, FontStyle.Regular), dim,
                         new RectangleF(pad, top, Px(400), tileH), StringAlignment.Near, StringAlignment.Center);
                 int start = menuPage * PerPage;
                 for (int i = 0; i < PerPage && start + i < apps.Count; i++)
@@ -2066,7 +2047,7 @@ namespace FusionDesk
             float pad = Px(16);
             var runs = running.FindAll(w => !IsPinnedWindow(w));
             if (runs.Count == 0) return;
-            Gfx.TextIn(g, "ЗАПУЩЕНО", Gfx.F(10, FontStyle.Regular), Gfx.A(Dim, a),
+            Gfx.TextIn(g, "RUNNING", Gfx.F(10, FontStyle.Regular), Gfx.A(Dim, a),
                 new RectangleF(pad, y, Px(200), Px(16)), StringAlignment.Near, StringAlignment.Center);
             float tileH = Px(56);
             for (int i = 0; i < Math.Min(RunMax, runs.Count); i++)
@@ -2114,7 +2095,7 @@ namespace FusionDesk
             {
                 Gfx.TextIn(g, trayPickName, Gfx.Semi(13), Gfx.A(Color.White, k),
                     new RectangleF(x, top, rw - Px(92), headH - Px(8)), StringAlignment.Near, StringAlignment.Center);
-                TextButton(g, new RectangleF(r.Right - pad - Px(84), top, Px(84), headH - Px(8)), "‹ Назад", k, interactive,
+                TextButton(g, new RectangleF(r.Right - pad - Px(84), top, Px(84), headH - Px(8)), "‹ Back", k, interactive,
                     delegate { TrayBack(); });
                 for (int i = 0; i < items.Count; i++)
                 {
@@ -2128,19 +2109,19 @@ namespace FusionDesk
             }
             else
             {
-                Gfx.TextIn(g, "ЗАПУЩЕННЫЕ ПРОГРАММЫ", Gfx.F(10, FontStyle.Regular), Gfx.A(Dim, k),
+                Gfx.TextIn(g, "RUNNING PROGRAMS", Gfx.F(10, FontStyle.Regular), Gfx.A(Dim, k),
                     new RectangleF(x, top, rw, headH - Px(8)), StringAlignment.Near, StringAlignment.Center);
                 if (rows.Count == 0)
-                    Gfx.TextIn(g, TrayApps.Loaded ? "Сейчас нет запущенных программ" : "Ищем значки…", Gfx.F(12, FontStyle.Regular), Gfx.A(Dim, k),
+                    Gfx.TextIn(g, TrayApps.Loaded ? "No programs are running" : "Looking for icons…", Gfx.F(12, FontStyle.Regular), Gfx.A(Dim, k),
                         new RectangleF(x, by, rw, rowH), StringAlignment.Center, StringAlignment.Center);
                 trayScroll = Math.Max(0, Math.Min(trayScroll, rows.Count - TrayVisible));
                 for (int i = 0, shown = Math.Min(TrayVisible, rows.Count - trayScroll); i < shown; i++)
                     TrayRow(g, new RectangleF(x, by + i * rowH, rw, rowH - Px(2)), rows[trayScroll + i], k, interactive);
             }
 
-            string hint = actions ? (ProgramHasWindow(trayPickPath) ? "" : "У программы нет окна: открыть её отсюда нельзя")
-                        : rows.Count > TrayVisible ? Loc.T("Колесо мыши — прокрутка, всего ") + rows.Count
-                        : "Щелчок — открыть окно · правый клик — действия";
+            string hint = actions ? (ProgramHasWindow(trayPickPath) ? "" : "This program has no window, so it can't be opened from here")
+                        : rows.Count > TrayVisible ? "Scroll with the mouse wheel, total " + rows.Count
+                        : "Click — open the window · right click — actions";
             if (hint.Length > 0)
                 Gfx.TextIn(g, hint, Gfx.F(10, FontStyle.Regular), Gfx.A(Color.FromArgb(110, 255, 255, 255), k),
                     new RectangleF(x, r.Bottom - footH, rw, footH - Px(4)), StringAlignment.Near, StringAlignment.Center);
@@ -2181,12 +2162,12 @@ namespace FusionDesk
             var items = new List<KeyValuePair<string, Action>>();
             if (ProgramHasWindow(path))
             {
-                items.Add(new KeyValuePair<string, Action>("Открыть окно", delegate { OpenProgram(path); }));
-                items.Add(new KeyValuePair<string, Action>("Закрыть окно", delegate { AppMenu.CloseWindowsOf(path); CloseMenu(false); }));
+                items.Add(new KeyValuePair<string, Action>("Open window", delegate { OpenProgram(path); }));
+                items.Add(new KeyValuePair<string, Action>("Close window", delegate { AppMenu.CloseWindowsOf(path); CloseMenu(false); }));
             }
-            items.Add(new KeyValuePair<string, Action>(IsPinnedPath(path) ? "Открепить от островка" : "Закрепить на островке",
+            items.Add(new KeyValuePair<string, Action>(IsPinnedPath(path) ? "Unpin from the island" : "Pin to the island",
                 delegate { TogglePin(name, path); }));
-            items.Add(new KeyValuePair<string, Action>("Открыть папку программы", delegate { OpenFolderOf(path); CloseMenu(false); }));
+            items.Add(new KeyValuePair<string, Action>("Open program folder", delegate { OpenFolderOf(path); CloseMenu(false); }));
             return items;
         }
 
@@ -2288,7 +2269,7 @@ namespace FusionDesk
                 var fileRows = new List<SearchItem>();
                 if (query.Length >= 2)
                 {
-                    if (files == null) fileRows.Add(new SearchItem { Kind = SearchItem.KindPending, Title = "Ищем файлы…", Sub = "Windows Search" });
+                    if (files == null) fileRows.Add(new SearchItem { Kind = SearchItem.KindPending, Title = "Searching files…", Sub = "Windows Search" });
                     else for (int i = 0; i < files.Count && i < 2; i++) fileRows.Add(files[i]);
                 }
                 int room = ResultRows - 1 - fileRows.Count;
@@ -2327,34 +2308,34 @@ namespace FusionDesk
             if (powerOpen)
             {
                 float cwid = (regionW - 4 * gap) / 5f;
-                PowerChip(g, new RectangleF(x, cy, cwid, chh), "Сон", "sleep", false, a,
+                PowerChip(g, new RectangleF(x, cy, cwid, chh), "Sleep", "sleep", false, a,
                     delegate { Quick.Sleep(); CloseMenu(false); });
                 x += cwid + gap;
-                PowerChip(g, new RectangleF(x, cy, cwid, chh), "Блокировка", "lock", false, a,
+                PowerChip(g, new RectangleF(x, cy, cwid, chh), "Lock", "lock", false, a,
                     delegate { Quick.Lock(); CloseMenu(false); });
                 x += cwid + gap;
-                PowerChip(g, new RectangleF(x, cy, cwid, chh), "Выйти", "signout", true, a,
+                PowerChip(g, new RectangleF(x, cy, cwid, chh), "Sign out", "signout", true, a,
                     delegate { Quick.SignOut(); CloseMenu(false); });
                 x += cwid + gap;
-                PowerChip(g, new RectangleF(x, cy, cwid, chh), "Перезагрузка", "restart", true, a,
+                PowerChip(g, new RectangleF(x, cy, cwid, chh), "Restart", "restart", true, a,
                     delegate { Quick.Restart(); CloseMenu(false); });
                 x += cwid + gap;
-                PowerChip(g, new RectangleF(x, cy, cwid, chh), "Выключение", "shutdown", true, a,
+                PowerChip(g, new RectangleF(x, cy, cwid, chh), "Shut down", "shutdown", true, a,
                     delegate { Quick.Shutdown(); CloseMenu(false); });
             }
             else
             {
                 float fw = (regionW - 3 * gap) / 4f;
-                BarChip(g, new RectangleF(x, cy, fw, chh), 0xE8B7, "Проводник", a,
+                BarChip(g, new RectangleF(x, cy, fw, chh), 0xE8B7, "File Explorer", a,
                     delegate { Quick.Open("shell:MyComputerFolder"); CloseMenu(false); });
                 x += fw + gap;
-                BarChip(g, new RectangleF(x, cy, fw, chh), 0xE8A5, "Документы", a,
+                BarChip(g, new RectangleF(x, cy, fw, chh), 0xE8A5, "Documents", a,
                     delegate { Quick.Folder("Personal"); CloseMenu(false); });
                 x += fw + gap;
-                BarChip(g, new RectangleF(x, cy, fw, chh), 0xE896, "Загрузки", a,
+                BarChip(g, new RectangleF(x, cy, fw, chh), 0xE896, "Downloads", a,
                     delegate { Quick.Folder("Downloads"); CloseMenu(false); });
                 x += fw + gap;
-                BarChip(g, new RectangleF(x, cy, fw, chh), 0xE713, "Параметры", a,
+                BarChip(g, new RectangleF(x, cy, fw, chh), 0xE713, "Settings", a,
                     delegate { Quick.Open("ms-settings:"); CloseMenu(false); });
             }
         }
@@ -2365,7 +2346,7 @@ namespace FusionDesk
             bool armed = pendingPower == id;
             bool hov = Hovered(r);
             Gfx.FillRound(g, r, Px(9), Gfx.A(Color.FromArgb(hov ? 46 : 24, 255, 255, 255), a));
-            Gfx.TextIn(g, armed ? "Подтвердить" : label, Gfx.F(12, FontStyle.Regular),
+            Gfx.TextIn(g, armed ? "Confirm" : label, Gfx.F(12, FontStyle.Regular),
                 Gfx.A(armed ? Red : (hov ? Color.White : Dim), a), r, StringAlignment.Center, StringAlignment.Center);
             AddHit(r, delegate { PowerAction(id, run, confirm); });
         }
@@ -2454,7 +2435,7 @@ namespace FusionDesk
             for (int i = 0; i < segs.Count; i++)
             {
                 if (i > 0) w += gap;
-                if (segs[i].Label.Length > 0) w += Measure.MeasureString(Loc.T(segs[i].Label), Gfx.F(12, FontStyle.Regular)).Width + Gfx.Sf(1);
+                if (segs[i].Label.Length > 0) w += Measure.MeasureString(segs[i].Label, Gfx.F(12, FontStyle.Regular)).Width + Gfx.Sf(1);
                 w += Measure.MeasureString(segs[i].Value, Gfx.Semi(segs[i].Label.Length > 0 ? 12 : 14)).Width;
             }
             return w;
@@ -2472,7 +2453,7 @@ namespace FusionDesk
                 if (s.Label.Length > 0)
                 {
                     Gfx.Text(g, s.Label, lf, Gfx.A(Dim, a), x, r.Y + (r.Height - lf.Height) / 2);
-                    x += g.MeasureString(Loc.T(s.Label), lf).Width + Gfx.Sf(1);
+                    x += g.MeasureString(s.Label, lf).Width + Gfx.Sf(1);
                 }
                 var vf = Gfx.Semi(s.Label.Length > 0 ? 12 : 14);
                 Gfx.Text(g, s.Value, vf, Gfx.A(s.Color, a), x, r.Y + (r.Height - vf.Height) / 2);
