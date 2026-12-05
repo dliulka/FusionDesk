@@ -1,0 +1,12 @@
+# Build output and the user's own files stay out of the repository.
+bin/
+obj/
+dist/
+native/obj/
+*.dll
+/settings.ini
+pinned.txt
+log.txt
+tap.log
+stopped.flag
+bg-*

@@ -1,0 +1,5 @@
+LIBRARY FusionTap
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE
+    CwpHook
