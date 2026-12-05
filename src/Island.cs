@@ -147,7 +147,7 @@ namespace FusionDesk
         public Island(Settings s, MediaService m)
         {
             S = s; M = m;
-            Loc.Lang = s.Get("ui.lang", "ru");
+            Loc.Refresh(s.Get("ui.language", "auto"));
             FW = Gfx.S(MenuW + 40); FH = Gfx.S(MenuH + 30);
             Size = new Size(FW, FH);
             TopMost = true;
@@ -1584,8 +1584,14 @@ namespace FusionDesk
         /// <summary>Switches the menu's language and keeps it for the next start.</summary>
         void SetLang(string lang)
         {
-            S.Set("ui.lang", lang);
-            Loc.Lang = lang;
+            S.Set("ui.language", lang);
+            Loc.Refresh(lang);
+            lastRender = DateTime.MinValue;
+        }
+
+        /// <summary>The language changed (in the menu or in Windows): the island draws its texts again.</summary>
+        public void LanguageChanged()
+        {
             lastRender = DateTime.MinValue;
         }
 

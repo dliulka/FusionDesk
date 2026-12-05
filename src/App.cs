@@ -96,6 +96,17 @@ namespace FusionDesk
         readonly System.Windows.Forms.Timer sysTimer = new System.Windows.Forms.Timer();
         ContextMenuStrip mainMenu;
 
+        /// <summary>The language the menu was built in: the menu is built again when the language in use changes.</summary>
+        string menuLang;
+
+        /// <summary>The choices of the language submenu: the value of the setting and the text of the choice.</summary>
+        static readonly string[][] LanguageChoices =
+        {
+            new[] { "auto", "Как в Windows" },
+            new[] { "ru", "Русский" },
+            new[] { "en", "English" },
+        };
+
         /// <summary>The choices of the island submenus: each one's setting, default and value, so that the one in use is marked.</summary>
         readonly List<ToolStripMenuItem> islandChoices = new List<ToolStripMenuItem>();
         class IslandChoiceTag { public string Key; public int Def, Value; }
@@ -105,6 +116,7 @@ namespace FusionDesk
         public FusionContext()
         {
             settings = Settings.Load();
+            Loc.Refresh(settings.Get("ui.language", "auto"));   // before the island and the menu, which draw in this language
             Program.Info("SETTINGS", settings.Count + " settings" + (settings.Restored ? ", restored from the backup" : "") +
                 (settings.UsedDefaults ? ", defaults" : "") + (PhotoFileExists(settings) ? ", photo yes" : ", photo no"));
             SysMonitor.Update();
@@ -132,6 +144,10 @@ namespace FusionDesk
                 SysMonitor.Update();
                 foreach (var w in widgets) if (w.Visible) w.RenderNow();
                 if (settings.GetBool("bar.hide", true)) SystemBar.Enforce();
+                // the language: "as in Windows" follows the display language every second. The island draws at once;
+                // the menu is built again as soon as it is closed, so that it is never replaced while it is open.
+                if (Loc.Refresh(settings.Get("ui.language", "auto"))) island.LanguageChanged();
+                if (Loc.Lang != menuLang && !mainMenu.Visible) RebuildMenu();
             };
             sysTimer.Start();
 
@@ -150,10 +166,10 @@ namespace FusionDesk
             tray.Visible = true;
             if (settings.UsedDefaults)
             {
-                tray.Text = "FusionDesk: настройки по умолчанию";
-                tray.ShowBalloonTip(8000, "Настройки не найдены", "Файла настроек нет, и резервной копии тоже. Программа запущена с настройками по умолчанию.", ToolTipIcon.Warning);
+                tray.Text = Loc.T("FusionDesk: настройки по умолчанию");
+                tray.ShowBalloonTip(8000, Loc.T("Настройки не найдены"), Loc.T("Файла настроек нет, и резервной копии тоже. Программа запущена с настройками по умолчанию."), ToolTipIcon.Warning);
             }
-            else tray.ShowBalloonTip(2500, "FusionDesk запущен", "Панель задач, виджеты и Dynamic Island. Настройки — правый клик по значку.", ToolTipIcon.Info);
+            else tray.ShowBalloonTip(2500, Loc.T("FusionDesk запущен"), Loc.T("Панель задач, виджеты и Dynamic Island. Настройки — правый клик по значку."), ToolTipIcon.Info);
         }
 
         ContextMenuStrip BuildMenu()
@@ -301,6 +317,24 @@ namespace FusionDesk
             };
             menu.Items.Add(accent);
 
+            // ---- Language: as in Windows (the default), or Russian or English by hand. The island's RU / EN chips set the same value.
+            var langMenu = new ToolStripMenuItem("Язык");
+            var langItems = new List<ToolStripMenuItem>();
+            foreach (string[] choice in LanguageChoices)
+            {
+                string value = choice[0];
+                var it = new ToolStripMenuItem(choice[1]) { Tag = value };
+                it.Click += delegate
+                {
+                    settings.Set("ui.language", value);
+                    Loc.Refresh(value);
+                    island.LanguageChanged();   // the menu itself is built again when it is closed
+                };
+                langItems.Add(it);
+                langMenu.DropDownItems.Add(it);
+            }
+            menu.Items.Add(langMenu);
+
             menu.Items.Add(new ToolStripSeparator());
             var autostart = new ToolStripMenuItem("Запускать вместе с Windows");
             autostart.Click += delegate { SetAutostart(!autostartOn); };
@@ -334,8 +368,32 @@ namespace FusionDesk
                 }
                 autostart.Checked = autostartOn;
                 barHide.Checked = settings.GetBool("bar.hide", true);
+                foreach (var it in langItems) it.Checked = (string)it.Tag == settings.Get("ui.language", "auto");
             };
+            menuLang = Loc.Lang;
+            Localise(menu.Items);   // the texts above are Russian: they are the keys of the translation
             return menu;
+        }
+
+        /// <summary>Builds the menu again in the language in use. The tray and the island take the new menu; the old one is disposed.</summary>
+        void RebuildMenu()
+        {
+            ContextMenuStrip old = mainMenu;
+            islandChoices.Clear();
+            mainMenu = BuildMenu();
+            tray.ContextMenuStrip = mainMenu;
+            old.Dispose();
+        }
+
+        /// <summary>Puts the texts of a menu into the language in use: the Russian text is the key of its translation.</summary>
+        static void Localise(ToolStripItemCollection items)
+        {
+            foreach (ToolStripItem item in items)
+            {
+                item.Text = Loc.T(item.Text);
+                var group = item as ToolStripDropDownItem;
+                if (group != null) Localise(group.DropDownItems);
+            }
         }
 
         /// <summary>Whether the logon task exists. Read once at start and changed only by SetAutostart (no process per menu opening).</summary>

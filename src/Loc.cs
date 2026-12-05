@@ -1,16 +1,49 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.InteropServices;
 
 namespace FusionDesk
 {
     /// <summary>
-    /// The language of the island and its start menu: "ru" or "en" (settings key ui.lang). The Russian text is the key.
-    /// Gfx draws every text through T, so a label is translated where it is drawn; a text without an entry stays Russian.
+    /// The language of the island, the menu of FusionDesk, the search and the start messages: "ru" or "en". The setting
+    /// ui.language is "auto" (the default: the language of Windows, Russian or English), "ru" or "en". The Russian text is
+    /// the key. Gfx draws every text through T, so a label is translated where it is drawn; a text without an entry stays
+    /// Russian.
     /// </summary>
     static class Loc
     {
-        /// <summary>The language in use.</summary>
+        /// <summary>The language in use now: "ru" or "en".</summary>
         public static string Lang = "ru";
+
+        [DllImport("kernel32.dll")]
+        static extern ushort GetUserDefaultUILanguage();
+
+        /// <summary>The primary language of Russian: the low 10 bits of its language id (0x0419 is ru-RU).</summary>
+        const int RussianPrimary = 0x19;
+
+        /// <summary>True when the display language of Windows is Russian.</summary>
+        public static bool WindowsIsRussian()
+        {
+            try { return (GetUserDefaultUILanguage() & 0x3FF) == RussianPrimary; }
+            catch (Exception) { return true; }
+        }
+
+        /// <summary>The language for a setting value: "ru" and "en" as they are, anything else ("auto") follows Windows.</summary>
+        public static string Resolve(string preference)
+        {
+            if (preference == "ru" || preference == "en") return preference;
+            return WindowsIsRussian() ? "ru" : "en";
+        }
+
+        /// <summary>Takes the language of the setting; true when the language in use changed.</summary>
+        public static bool Refresh(string preference)
+        {
+            string lang = Resolve(preference);
+            if (lang == Lang) return false;
+            Lang = lang;
+            return true;
+        }
 
         static readonly CultureInfo ruCulture = new CultureInfo("ru-RU"), enCulture = new CultureInfo("en-US");
 
@@ -137,6 +170,50 @@ namespace FusionDesk
             { "О системе", "About" },
             { "Диспетчер задач", "Task Manager" },
             { "Панель управления", "Control Panel" },
+
+            // the menu of FusionDesk (the gear and the tray)
+            { "Скрыть нижнюю панель Windows (вместо неё островок)", "Hide the Windows bottom bar (the island replaces it)" },
+            { "Панель задач", "Taskbar" },
+            { "Включить стилизацию", "Turn on styling" },
+            { "Обычная (Windows)", "Normal (Windows)" },
+            { "Прозрачная", "Transparent" },
+            { "Цветная", "Coloured" },
+            { "Размытие", "Blur" },
+            { "Акрил", "Acrylic" },
+            { "Когда окно развёрнуто", "When a window is maximised" },
+            { "Как обычно", "As usual" },
+            { "Цвет оттенка…", "Tint colour…" },
+            { "Непрозрачность оттенка", "Tint opacity" },
+            { "Виджеты", "Widgets" },
+            { "Диски", "Disks" },
+            { "Заблокировать позиции", "Lock positions" },
+            { "Сбросить расположение", "Reset layout" },
+            { "Нагрузка в островке", "System load in the island" },
+            { "Клавиша Win открывает меню островка", "The Win key opens the island's menu" },
+            { "Положение и высота островка", "Island position and height" },
+            { "Высота", "Height" },
+            { "Отступ сверху", "Top margin" },
+            { "Сдвиг по горизонтали", "Horizontal shift" },
+            { "34 px (как было)", "34 px (as before)" },
+            { "0 px (у края)", "0 px (at the edge)" },
+            { "6 px (как было)", "6 px (as before)" },
+            { "Левее", "Left" },
+            { "По центру (как было)", "Centred (as before)" },
+            { "Правее", "Right" },
+            { "Цвет акцента…", "Accent colour…" },
+            { "Язык", "Language" },
+            { "Как в Windows", "As in Windows" },
+            { "Русский", "Russian" },
+            { "Запускать вместе с Windows", "Start with Windows" },
+            { "Папка настроек", "Settings folder" },
+            { "Выход", "Exit" },
+
+            // the messages at start
+            { "FusionDesk: настройки по умолчанию", "FusionDesk: default settings" },
+            { "Настройки не найдены", "Settings not found" },
+            { "Файла настроек нет, и резервной копии тоже. Программа запущена с настройками по умолчанию.", "There is no settings file and no backup. The program has started with the default settings." },
+            { "FusionDesk запущен", "FusionDesk is running" },
+            { "Панель задач, виджеты и Dynamic Island. Настройки — правый клик по значку.", "Taskbar, widgets and Dynamic Island. Settings: right-click the icon." },
         };
 
         /// <summary>The text in the current language: the English entry in en mode, else the text itself.</summary>
