@@ -1,53 +1,31 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
-using System.Runtime.InteropServices;
-using System.Windows.Forms;
 
 namespace FusionDesk
 {
-    /// <summary>Rainmeter-style desktop widget: draggable, pinned to the desktop, per-pixel alpha.</summary>
-    abstract class Widget : LayeredForm
+    /// <summary>
+    /// A widget of the Dynamic Island: its readouts, drawn as a card under the expanded island. The widgets have no windows
+    /// of their own on the desktop; the switches in the settings window choose which of them the island shows.
+    /// </summary>
+    abstract class Widget
     {
         public readonly string Id;
         public readonly string Title;
         protected readonly Settings S;
-        protected int W, H;
-        readonly ContextMenuStrip menu = new ContextMenuStrip();
-        public event EventHandler Changed;
 
         protected static readonly CultureInfo Ru = new CultureInfo("ru-RU");
         protected static readonly Color Fg = Color.White;
         protected static readonly Color Dim = Color.FromArgb(160, 255, 255, 255);
 
-        protected Widget(string id, string title, Settings s, int w, int h, int defaultTop)
+        protected Widget(string id, string title, Settings s)
         {
-            Id = id; Title = title; S = s; W = w; H = h;
-            Size = new Size(w, h);
-
-            var wa = Screen.PrimaryScreen.WorkingArea;
-            int x = s.GetInt("widget." + id + ".x", int.MinValue);
-            int y = s.GetInt("widget." + id + ".y", int.MinValue);
-            bool onScreen = false;
-            foreach (var sc in Screen.AllScreens)
-                if (sc.WorkingArea.Contains(new Point(x + 10, y + 10))) onScreen = true;
-            if (!onScreen)
-            {
-                x = wa.Right - w - Gfx.S(24);
-                y = wa.Top + Gfx.S(250) + defaultTop;
-            }
-            Location = new Point(x, y);
-
-            menu.Items.Add("Hide “" + title + "”", null, delegate { Enabled2 = false; Hide(); if (Changed != null) Changed(this, EventArgs.Empty); });
-            var lockItem = new ToolStripMenuItem("Lock widget positions");
-            lockItem.Click += delegate { S.SetBool("widgets.locked", !S.GetBool("widgets.locked", false)); };
-            menu.Opening += delegate { lockItem.Checked = S.GetBool("widgets.locked", false); };
-            menu.Items.Add(lockItem);
+            Id = id; Title = title; S = s;
         }
 
+        /// <summary>The widget's switch: whether the island shows it.</summary>
         public bool Enabled2
         {
             get { return S.GetBool("widget." + Id + ".enabled", DefaultEnabled); }
@@ -58,61 +36,17 @@ namespace FusionDesk
 
         protected Color Accent { get { return S.GetColor("accent", Color.FromArgb(255, 90, 200, 250)); } }
 
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
-            // Owned by the desktop window: survives Win+D like Rainmeter skins.
-            var progman = Native.FindWindow("Progman", null);
-            if (progman != IntPtr.Zero) Native.SetOwner(Handle, progman);
-        }
+        /// <summary>Brings the content up to date before it is drawn. A widget with changing data reads it here.</summary>
+        protected virtual void Prepare() { }
 
-        protected override void WndProc(ref Message m)
-        {
-            if (m.Msg == 0x46 /*WM_WINDOWPOSCHANGING*/)
-            {
-                var wp = (Native.WINDOWPOS)Marshal.PtrToStructure(m.LParam, typeof(Native.WINDOWPOS));
-                wp.hwndInsertAfter = new IntPtr(1); // HWND_BOTTOM
-                wp.flags &= ~0x4u;                    // clear SWP_NOZORDER
-                Marshal.StructureToPtr(wp, m.LParam, false);
-            }
-            base.WndProc(ref m);
-        }
+        /// <summary>The height of the card's content in device pixels, as it is after Prepare.</summary>
+        public abstract int ContentHeight { get; }
 
-        protected override void OnMouseDown(MouseEventArgs e)
+        /// <summary>Draws the content at the origin of g, in a card this many device pixels wide.</summary>
+        public void PaintTo(Graphics g, float width)
         {
-            base.OnMouseDown(e);
-            if (e.Button == MouseButtons.Left && !S.GetBool("widgets.locked", false))
-            {
-                Native.ReleaseCapture();
-                Native.SendMessage(Handle, 0xA1 /*WM_NCLBUTTONDOWN*/, new IntPtr(2) /*HTCAPTION*/, IntPtr.Zero);
-                S.SetInt("widget." + Id + ".x", Left);
-                S.SetInt("widget." + Id + ".y", Top);
-            }
-        }
-
-        protected override void OnMouseUp(MouseEventArgs e)
-        {
-            base.OnMouseUp(e);
-            if (e.Button == MouseButtons.Right) menu.Show(Cursor.Position);
-        }
-
-        public void RenderNow()
-        {
-            if (!Visible) return;
-            using (var bmp = new Bitmap(W, H, PixelFormat.Format32bppArgb))
-            {
-                using (var g = Graphics.FromImage(bmp))
-                {
-                    Gfx.Setup(g);
-                    var r = new RectangleF(0.5f, 0.5f, W - 1, H - 1);
-                    Gfx.FillRound(g, r, Gfx.Sf(18), Color.FromArgb(190, 14, 14, 18));
-                    using (var p = Gfx.Round(r, Gfx.Sf(18)))
-                    using (var pen = new Pen(Color.FromArgb(36, 255, 255, 255), 1f))
-                        g.DrawPath(pen, p);
-                    Draw(g);
-                }
-                Present(bmp, Location);
-            }
+            Prepare();
+            Draw(g, width);
         }
 
         protected void Header(Graphics g, string text)
@@ -120,17 +54,30 @@ namespace FusionDesk
             Gfx.Text(g, text.ToUpper(Ru), Gfx.Semi(11), Dim, Gfx.Sf(18), Gfx.Sf(12));
         }
 
-        protected abstract void Draw(Graphics g);
+        protected abstract void Draw(Graphics g, float width);
     }
 
     class DiskWidget : Widget
     {
-        public DiskWidget(Settings s) : base("disks", "Disks", s, Gfx.S(300), Gfx.S(44 + 44 * Math.Max(1, Count())), 0) { }
+        /// <summary>The most drives the card shows: the card keeps a height that fits under the island.</summary>
+        public const int MaxRows = 4;
+
+        static List<DriveInfo> cache = new List<DriveInfo>();
+        static DateTime cachedAt = DateTime.MinValue;
+
+        public DiskWidget(Settings s) : base("disks", "Disks", s) { }
 
         protected override bool DefaultEnabled { get { return false; } }
 
+        public override int ContentHeight
+        {
+            get { return Gfx.S(44 + 44 * Math.Max(1, Math.Min(MaxRows, Drives().Count))); }
+        }
+
+        /// <summary>The fixed drives that are ready. Asked once a second: the island draws many frames a second.</summary>
         static List<DriveInfo> Drives()
         {
+            if ((DateTime.Now - cachedAt).TotalSeconds < 1) return cache;
             var l = new List<DriveInfo>();
             try
             {
@@ -138,19 +85,19 @@ namespace FusionDesk
                     if (d.DriveType == DriveType.Fixed && d.IsReady) l.Add(d);
             }
             catch { }
+            cache = l;
+            cachedAt = DateTime.Now;
             return l;
         }
 
-        static int Count() { return Math.Min(6, Drives().Count); }
-
-        protected override void Draw(Graphics g)
+        protected override void Draw(Graphics g, float width)
         {
             Header(g, "Disks");
-            float x = Gfx.Sf(18), w = W - Gfx.Sf(36), y = Gfx.Sf(34);
+            float x = Gfx.Sf(18), w = width - Gfx.Sf(36), y = Gfx.Sf(34);
             int i = 0;
             foreach (var d in Drives())
             {
-                if (i++ >= 6) break;
+                if (i++ >= MaxRows) break;
                 double total = d.TotalSize / 1073741824.0, free = d.TotalFreeSpace / 1073741824.0;
                 string name = d.Name.TrimEnd('\\');
                 try { if (!string.IsNullOrEmpty(d.VolumeLabel)) name += "  " + d.VolumeLabel; } catch { }

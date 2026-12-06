@@ -7,8 +7,9 @@ One program instead of three: TranslucentTB, Rainmeter and Atoll. The Windows ta
 * **Collapsed** — the time. If system load is shown (in the "Always" mode, or in a game), the CPU and RAM readings appear next to it. While music is playing, the cover art, an equalizer and the time are shown. When the track changes, the title and artist appear for a few seconds.
 * **Hover over it** — the island expands: cover art, title and artist, progress, the ⏮ ⏯ ⏭ buttons, the clock with the date, and the "Show system load" switch. The › arrow under the switch opens a panel with the "In games" or "Always" mode and a choice of readings (Time, CPU, RAM, Network, Battery). By default, Time, CPU and RAM are on, in the "In games" mode. Below is the transparency slider: drag it with the mouse; the bar is coloured like the island (for black, the accent colour is used). If "Show system load" is off, the collapsed island shows only the time or the cover art.
 * **Date** (top right of the expanded island) — a click opens a calendar under the island. The ‹ › arrows move between months; a click on the month name returns to the current month. Today is highlighted in the accent colour. The calendar closes when you click the date again, click elsewhere on the island, or move the cursor off the island.
-* **Click the island** — the Start menu: search, pinned apps, Wi-Fi, Bluetooth, volume, folders and power (details below). The menu closes about 1.5 s after the cursor leaves it, provided nothing was typed in the last 3 s. It also closes after an app is launched. **⚙** — the FusionDesk menu, **✕** — close.
-* **Right-click the island** — opens the same FusionDesk menu as the tray icon. The tray icon is still there, but the tray is hidden along with the taskbar, so this is the main way to reach the menu.
+* **Click the island** — the Start menu: search, pinned apps, Wi-Fi, Bluetooth, volume, folders and power (details below). The menu closes about 1.5 s after the cursor leaves it, provided nothing was typed in the last 3 s. It also closes after an app is launched. **⚙** — the settings window, **✕** — close.
+* **Right-click the island** — does nothing on the background. On an app tile it pins or unpins the app, as before. The settings open with the **⚙** button.
+* **Scroll the wheel over the island** — the volume changes by 5 % a notch, and a notice shows it. The wheel does nothing in the start menu and the timer.
 * **Win key** — one press opens the same menu, another press closes it. On by default; see the "Win key" section below.
 * **Click the time** — the collapsed island, or the large clock in the expanded island, opens the timer and stopwatch (see below).
 * **Drop a file on the island** — drag a file onto the island and it opens in the program associated with it (see "Dragging files" below).
@@ -51,21 +52,32 @@ The Appearance page opens with the palette button in the bottom row of the menu.
 * **Colour** — the colour dots (black by default) and the round button to the right of the pink one. Pressing the button opens a colour wheel: it grows out of the button and darkens the page. Drag around the wheel or click on it to choose a hue and saturation; the brightness is kept, and if the colour is darker than 20 %, the wheel brightens it. The wheel closes when you press the button again, click outside it, or press Esc; the chosen colour stays. The **Brightness** slider to the right of the "Colour" row changes the brightness from 4 % to 100 % and does not change the hue (for black, it gives shades of grey). Transparency applies to the chosen colour: green stays green, just semi-transparent.
 * **Style** — Glass, Matte, Droplet, Flat, Neon. "Flat" almost completely covers the photo, so the first photo you choose switches the style to "Glass" (if it was "Flat").
 * **Transparency** — a slider from 0 to 85 %. The default is 1 % for "Normal" and 16 % for "In games". You can also drag the slider in the expanded island; it applies to the current mode.
-* **Background photo** — "Choose photo…" (the copy is scaled down to 1024 px and stored in `%APPDATA%\FusionDesk` as `bg-normal.jpg` and `bg-game.jpg`), and "Remove photo". A copy of the photo and of `settings.ini` is also kept in `%LOCALAPPDATA%\FusionDesk\backup`: if the settings folder disappears or the settings file becomes too small, everything is restored from that copy at startup (the log shows `SETTINGS … restored from the backup`).
+* **Background photo** — the row shows what the background is now (None, Still photo or Animated GIF) and a **Gallery ›** button. The gallery is where you choose, add and remove a background (see [Gallery](#gallery) below). A still picture is scaled down to 1024 px and stored in `%APPDATA%\FusionDesk` as `bg-normal.jpg` or `bg-game.jpg`; an animated GIF is kept as it is, as `bg-normal.gif` or `bg-game.gif`, and plays at its own speed. Removing the background does not delete the originals in your folder. A copy of the photo and of `settings.ini` is also kept in `%LOCALAPPDATA%\FusionDesk\backup`: if the settings folder disappears or the settings file becomes too small, everything is restored from that copy at startup (the log shows `SETTINGS … restored from the backup`).
 
-In `settings.ini` these are the keys `look.normal.*` and `look.game.*` (`tint` — the colour in `#AARRGGBB` format, `transparency`, `style`, `photo`).
+In `settings.ini` these are the keys `look.normal.*` and `look.game.*` (`tint` — the colour in `#AARRGGBB` format, `transparency`, `style`, `photo`), and `gallery.folder` (the gallery's folder, when it is not the default).
+
+## Gallery
+
+The gallery keeps the pictures and GIFs you use for backgrounds. Open it with **Gallery ›** in the Background photo row. It has two tabs:
+
+* **Photos** — JPEG, PNG and BMP pictures, in the folder `Pictures\FusionDesk\Photos`.
+* **GIFs** — animated GIFs of up to 8 MB and 2048 px, in the folder `Pictures\FusionDesk\GIFs`.
+
+**Add files…** opens a dialog where you can select several files at once and copies them into the tab's folder; the originals stay where they are. A file that is not of the tab's kind, cannot be used as a background, or is too large is left out, and a notice says how many. Each tab opens with its first four pictures as thumbnails; a click on one makes it the background of the profile you are editing. **View all ›** shows all of the tab's files, eight to a page (‹ and › turn the pages), and a click on any of them does the same. **Open folder** opens the tab's folder in Explorer, and **No background** removes the background of the profile.
+
+The gallery is in `%USERPROFILE%\Pictures\FusionDesk`, on the local disk; its folders are created the first time you open the gallery. To keep it elsewhere, set `gallery.folder` in `settings.ini` to the folder's full path; the tabs are then the `Photos` and `GIFs` subfolders of that folder.
 
 ## Win key
 
 * **One press of Win** opens the island's menu, a second press closes it. It works while the island is shown and no full-screen game is running. In a game, Win opens the Windows Start menu as usual.
 * A menu opened with the key does not close by itself until the cursor has been over the island. It can be closed with Win, Esc, a click in another window, or Alt+Tab. Esc works step by step: first it clears the search, then closes the chevron panel, the colour wheel, the Appearance page and, finally, the menu itself.
 * **Win + a key** (Win+E, Win+D, Win+R, Win+Shift+S and others) works as in Windows; the Start menu does not open in that case.
-* On by default. To turn it off: right-click the island → "The Win key opens the island's menu". After that, Win opens the Windows Start menu again. FusionDesk does not need to be restarted.
+* On by default. To turn it off: Settings (⚙) → Island → "The Win key opens the island's menu". After that, Win opens the Windows Start menu again. FusionDesk does not need to be restarted.
 * How it works: a low-level keyboard hook (`WH_KEYBOARD_LL`). It sees every key press, but it remembers only the state of the Win keys. Text and other keys are not recorded anywhere.
 
 ## Windows taskbar
 
-Hidden by default. Switch it in the FusionDesk menu: right-click the island → "Hide the Windows bottom bar (the island replaces it)".
+Hidden by default. Switch it in Settings (⚙) → Taskbar → "Hide the Windows bottom bar". The island replaces the bar.
 
 * While the taskbar is hidden, FusionDesk keeps the work area at full-screen size, so windows use the full height. If Windows shows the taskbar again, FusionDesk hides it again (checked once a second).
 * The original work area is saved in the settings (`bar.wa`). When the option is turned off and when FusionDesk exits, the taskbar comes back.
@@ -84,19 +96,22 @@ Hidden by default. Switch it in the FusionDesk menu: right-click the island → 
 * A notification appears only when the number has gone up. The first reading after startup just remembers the current numbers, so old messages do not pop up.
 * Not every program puts a count in its title. If it does not, you will get no notifications from that program.
 
-## FusionDesk menu (⚙ or right-click on the island)
+## Settings (⚙ on the island)
 
-* Hide the Windows bottom bar (the island replaces it)
-* Taskbar — styling, modes, tint colour and tint opacity (see below)
-* Dynamic Island — on/off
-* System load in the island
-* The Win key opens the island's menu
-* Widgets — turn on (for example, "Disks"), lock positions and reset layout
-* Accent colour
-* Island position and height — height (26, 34, 42 or 50 px), top margin (0–30 px) and horizontal shift (left or right). Saved between launches.
-* Start with Windows — a Task Scheduler task at logon (with a 20-second delay) and a watchdog task: every 5 minutes it starts the program if it is not running (for example, after a crash). The "Exit" item remembers that the program was closed on purpose, so the watchdog does not start it again.
-* Settings folder
-* Exit — also brings back the Windows taskbar
+The **⚙** button on the island opens the settings window. Every change is saved and applied at once; press **Esc** or **✕** to close it. The tray icon has a short menu with "Settings…" and "Exit", but the tray is hidden along with the taskbar, so the ⚙ button is the main way in.
+
+* **Island** — Dynamic Island on/off, system load in the island, the Win key switch, the island's height (26, 34, 42 or 50 px), its top margin (0–30 px) and its horizontal shift (left, centre or right). Also: "Shrink the island to a dot when idle" (on by default: after 20 s without the pointer or playback the island becomes a small dot); "Night mode: darker, smaller" (off by default: from 22:00 to 07:00 the island is darker and the collapsed island is smaller; the hours are `island.night.from` and `island.night.to` in `settings.ini`); and the "Appearance animation" chips (Default, Spring, Shutter or Fade). Saved between launches.
+* **Taskbar** — hide the Windows bottom bar (the island replaces it); taskbar styling and its style (Windows, Clear, Coloured, Blur or Acrylic); a style for a maximised window ("As usual" keeps the same style); the tint colour and its opacity.
+* **Island widgets** — turn on "Disks" or "Device charges" (see below). They show under the island, not on the desktop.
+* **Look** — the accent colour.
+* **General** — Start with Windows: a Task Scheduler task at logon (with a 20-second delay) and a watchdog task that starts the program every 5 minutes if it is not running, for example after a crash. "Exit" remembers that the program was closed on purpose, so the watchdog does not start it again. Check for updates: once a day FusionDesk asks GitHub whether a newer release exists; if one does, the window shows "Update available: vX.Y.Z" as a banner that opens the download page. Untick the switch to stop the checks. Also the settings folder and "Exit", which brings back the Windows taskbar.
+
+## Widgets: disks and device charges
+
+* The **Widgets ›** row in the expanded island opens two cards under it: the disks with their free space, and the device charges. Hover the island, then the row on the right. Turn each card on or off in Settings (⚙) → Island widgets. Both are off by default.
+* The device card lists the laptop's battery as "This PC", if there is one; the devices that Windows reports a battery for, such as Bluetooth and HID devices; the SteelSeries Arctis Nova 5 and Nova 5X headsets, read from their base station; and Bluetooth LE devices that offer the standard battery service. It shows up to four devices. A charge of 20 % or less is drawn in red, unless the device is charging. A device that is charging is marked as such.
+* The devices are read once a minute, and only while the cards are open. The disks card lists up to four fixed drives.
+* A device that shows its charge only in its own app (for example, a wireless keyboard with a USB receiver) is not listed, because Windows does not receive its charge. When no device reports one, the card says so.
 
 ## Launch and files
 
@@ -131,9 +146,9 @@ powershell -ExecutionPolicy Bypass -File check.ps1
 * installs the program to `%LOCALAPPDATA%\FusionDesk`;
 * writes the default look (`template\settings.ini`) if there are no settings yet; an existing `settings.ini` is left alone;
 * if a `profile` folder is next to it (your `settings.ini`, `pinned.txt` and `bg-*` photos), copies its files over the installed ones, so your personal look is carried over. This folder is not published on GitHub;
-* turns on starting with Windows (the "FusionDesk" and "FusionDesk watchdog" tasks, as in the program menu) and opens the program.
+* turns on starting with Windows (the "FusionDesk" and "FusionDesk watchdog" tasks, as the "Start with Windows" switch in Settings) and opens the program.
 
-The installer is not signed, so Windows SmartScreen may show a warning.
+The installer is not signed, so Windows SmartScreen may show a warning. It always installs the latest release, so it has no update check of its own.
 
 Command-line switches: `/silent` (no window), `/noautostart`, `/nolaunch`, `/dir:<folder>`, `/settings:<folder>`, `/profile:<folder>`, `/zip:<archive on this computer>`, `/url:<archive address>`. Log: `%TEMP%\FusionDeskSetup.log`. Exit codes: 0 — done; 1 — the archive was not downloaded or not found; 2 — the checksum does not match; 3 — the archive is damaged; 4 — a file could not be written; 5 — other error.
 
@@ -154,14 +169,14 @@ Before deleting, your settings and photos are saved to a `FusionDesk-backup-….
 
 ## Limitations
 
-* The tray is hidden along with the taskbar, so programs from the tray are gathered in the chevron ^ panel of the island's menu. System icons (Wi-Fi, sound, battery, clock) are not shown there. The FusionDesk icon is in the tray, but since the tray is hidden, the FusionDesk menu opens with a right-click on the island or the ⚙ button. The menu that Windows shows on a right-click on a program's tray icon (its own items, such as "Exit") is not reproduced here: a right-click in the chevron panel gives a list of FusionDesk actions. The full menu of a program can only be reached from the real tray, which is currently hidden.
+* The tray is hidden along with the taskbar, so programs from the tray are gathered in the chevron ^ panel of the island's menu. System icons (Wi-Fi, sound, battery, clock) are not shown there. The FusionDesk icon is in the tray, but since the tray is hidden, the settings open with the ⚙ button on the island. The menu that Windows shows on a right-click on a program's tray icon (its own items, such as "Exit") is not reproduced here: a right-click in the chevron panel gives a list of FusionDesk actions. The full menu of a program can only be reached from the real tray, which is currently hidden.
 * Programs with no window (only a tray icon) cannot be opened: FusionDesk cannot click the icons of other programs, so such rows are dimmed. The list is built from Windows' records of tray icons, so a program that has removed its icon may stay in the list while it is running.
 * Not implemented: the notification centre, calendar, brightness, airplane mode and night light. They are not in the quick switches.
 * Message notifications are shown only for apps that write an unread count into the window title. The program cannot read Windows messages or the notification centre.
 * Wi-Fi and Bluetooth switch at once: turning Wi-Fi off cuts off the internet.
 * For some apps Windows does not provide an icon; a letter on a coloured background is shown instead.
 * The app list is re-read at most once every 5 minutes, when you open the menu, so new programs appear without a restart.
-* If FusionDesk crashes, the taskbar stays hidden. Starting FusionDesk hides it again. To bring the taskbar back, right-click the island and uncheck "Hide the Windows bottom bar (the island replaces it)".
+* If FusionDesk crashes, the taskbar stays hidden. Starting FusionDesk hides it again. To bring the taskbar back, open Settings (⚙) → Taskbar and untick "Hide the Windows bottom bar".
 
 ## Taskbar styling
 

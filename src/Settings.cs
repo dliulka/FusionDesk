@@ -18,9 +18,12 @@ namespace FusionDesk
 
         Settings(string path, string backupDir) { this.path = path; this.backupDir = backupDir; }
 
+        /// <summary>Only the tests set these: a folder for the settings and for their copies in place of the user's own. Null in the program.</summary>
+        public static string DirOverride = null, BackupDirOverride = null;
+
         public static string Dir
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FusionDesk"); }
+            get { return DirOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FusionDesk"); }
         }
 
         /// <summary>
@@ -29,7 +32,7 @@ namespace FusionDesk
         /// </summary>
         public static string BackupDir
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FusionDesk", "backup"); }
+            get { return BackupDirOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FusionDesk", "backup"); }
         }
 
         /// <summary>The folder of the copies this object keeps.</summary>

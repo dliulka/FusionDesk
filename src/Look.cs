@@ -9,13 +9,21 @@ namespace FusionDesk
 {
     /// <summary>
     /// How the island looks. There are two profiles: "normal", and "game" (the island while a fullscreen game runs).
-    /// Each has a colour, a transparency, a style and an optional photo behind the colour. Kept in settings.ini.
+    /// Each has a colour, a transparency, a style and an optional background behind the colour: a still photo or an
+    /// animated GIF. Kept in settings.ini.
     /// </summary>
     static class Look
     {
         public static readonly string[] Styles = { "glass", "matte", "drop", "flat", "neon" };
 
-        static readonly Dictionary<string, Bitmap> photos = new Dictionary<string, Bitmap>();
+        static readonly Dictionary<string, Image> photos = new Dictionary<string, Image>();
+        static readonly Dictionary<string, GifClip> clips = new Dictionary<string, GifClip>();
+
+        /// <summary>The largest GIF kept as a background, in bytes.</summary>
+        public const long MaxGifBytes = 8L * 1024 * 1024;
+
+        /// <summary>The largest side of a GIF kept as a background, in px.</summary>
+        public const int MaxGifSide = 2048;
 
         public static string ProfileOf(bool inGame) { return inGame ? "game" : "normal"; }
 
@@ -40,28 +48,65 @@ namespace FusionDesk
             return Array.IndexOf(Styles, v) >= 0 ? v : "glass";
         }
 
+        /// <summary>What the profile's background is: "none", "photo" (a still picture) or "gif" (an animated one).</summary>
+        public static string KindOf(Settings s, string p)
+        {
+            string name = s.Get("look." + p + ".photo", "");
+            if (name.Length == 0) return "none";
+            return name.EndsWith(".gif", StringComparison.OrdinalIgnoreCase) ? "gif" : "photo";
+        }
+
         /// <summary>
-        /// The chosen photo, decoded once and kept until it changes; null when there is none. The game look without a photo
-        /// of its own shows the normal one: an empty game look is hardly a look at all.
+        /// The chosen background, decoded once and kept until it changes; null when there is none. An animated GIF is
+        /// shown at the frame that is due now. The game look without a background of its own shows the normal one: an
+        /// empty game look is hardly a look at all.
         /// </summary>
-        public static Bitmap Photo(Settings s, string p)
+        public static Image Photo(Settings s, string p)
         {
             string name = PhotoName(s, p);
             if (name.Length == 0) return null;
-            Bitmap b;
-            if (photos.TryGetValue(name, out b)) return b;
-            b = null;
-            try
+            Image b;
+            if (!photos.TryGetValue(name, out b))
             {
-                using (var src = new Bitmap(Path.Combine(Settings.Dir, name)))
-                    b = new Bitmap(src);   // a copy, so the file is not kept open
+                b = null;
+                try
+                {
+                    if (name.EndsWith(".gif", StringComparison.OrdinalIgnoreCase)) b = LoadGif(name);
+                    else
+                    {
+                        using (var src = new Bitmap(Path.Combine(Settings.Dir, name)))
+                            b = new Bitmap(src);   // a copy, so the file is not kept open
+                    }
+                }
+                catch (Exception ex) { Program.Log("LOOK", ex); }
+                photos[name] = b;
             }
-            catch (Exception ex) { Program.Log("LOOK", ex); }
-            photos[name] = b;
+            GifClip clip;
+            if (b != null && clips.TryGetValue(name, out clip)) clip.Show(Environment.TickCount);
             return b;
         }
 
-        /// <summary>The file name of a profile's photo: its own, or for the game look the normal one when it has none.</summary>
+        /// <summary>
+        /// Opens an animated GIF from the settings folder. The file stays open while the image is in use, so Forget lets
+        /// it go before the file is changed. A GIF with one frame is a still picture and gets no clip.
+        /// </summary>
+        static Image LoadGif(string name)
+        {
+            var img = Image.FromFile(Path.Combine(Settings.Dir, name));
+            int frames = img.GetFrameCount(FrameDimension.Time);
+            if (frames > 1) clips[name] = new GifClip(img, frames);
+            return img;
+        }
+
+        /// <summary>True when the profile's background is an animated GIF and its next frame is due.</summary>
+        public static bool GifFrameDue(Settings s, string p)
+        {
+            GifClip clip;
+            string name = PhotoName(s, p);
+            return name.Length > 0 && clips.TryGetValue(name, out clip) && clip.IsDue(Environment.TickCount);
+        }
+
+        /// <summary>The file name of a profile's background: its own, or for the game look the normal one when it has none.</summary>
         static string PhotoName(Settings s, string p)
         {
             string name = s.Get("look." + p + ".photo", "");
@@ -70,12 +115,14 @@ namespace FusionDesk
         }
 
         /// <summary>
-        /// Copies a picture into the settings folder (scaled down to 1024 px) and makes it the profile's photo. A flat style
+        /// Copies a picture into the settings folder (scaled down to 1024 px) and makes it the profile's background. A flat style
         /// covers a photo almost completely, so a profile that is flat turns to glass with its first photo.
         /// </summary>
         public static void SetPhoto(Settings s, string p, string source)
         {
+            Forget();
             string name = "bg-" + p + ".jpg";
+            string old = s.Get("look." + p + ".photo", "");
             using (var src = new Bitmap(source))
             {
                 float k = Math.Min(1f, 1024f / Math.Max(src.Width, src.Height));
@@ -91,11 +138,52 @@ namespace FusionDesk
                     small.Save(Path.Combine(Settings.Dir, name), ImageFormat.Jpeg);
                 }
             }
+            if (old.Length > 0 && old != name) Delete(s, old);   // an animated GIF that this picture replaces
             s.Put("look." + p + ".photo", name);
             if (s.Get("look." + p + ".style", "") == "flat") s.Put("look." + p + ".style", "glass");
             s.Save();
             KeepCopy(s, name);
             Forget();
+        }
+
+        /// <summary>
+        /// Copies an animated GIF into the settings folder as it is, so that its frames and their delays play as they were made,
+        /// and makes it the profile's background. It must be a GIF of at most 8 MB and 2048 px.
+        /// </summary>
+        public static void SetGif(Settings s, string p, string source)
+        {
+            CheckGif(source);
+            Forget();   // the island may still hold the old GIF open
+            Directory.CreateDirectory(Settings.Dir);
+            string name = "bg-" + p + ".gif";
+            string old = s.Get("look." + p + ".photo", "");
+            File.Copy(source, Path.Combine(Settings.Dir, name), true);
+            if (old.Length > 0 && old != name) Delete(s, old);   // a still picture that this GIF replaces
+            s.Put("look." + p + ".photo", name);
+            if (s.Get("look." + p + ".style", "") == "flat") s.Put("look." + p + ".style", "glass");
+            s.Save();
+            KeepCopy(s, name);
+            Forget();
+        }
+
+        /// <summary>
+        /// Throws unless the file can be a background GIF: a GIF by its first six bytes, at most 8 MB, and 2048 px on a side.
+        /// The message says what is wrong.
+        /// </summary>
+        public static void CheckGif(string source)
+        {
+            if (new FileInfo(source).Length > MaxGifBytes) throw new InvalidDataException("The GIF is larger than 8 MB.");
+            var head = new byte[6];
+            using (var fs = File.OpenRead(source))
+            {
+                if (fs.Read(head, 0, head.Length) != head.Length) throw new InvalidDataException("The file is not a GIF.");
+            }
+            string sig = System.Text.Encoding.ASCII.GetString(head);
+            if (sig != "GIF87a" && sig != "GIF89a") throw new InvalidDataException("The file is not a GIF.");
+            using (var test = Image.FromFile(source))
+            {
+                if (test.Width > MaxGifSide || test.Height > MaxGifSide) throw new InvalidDataException("The GIF is larger than 2048 px.");
+            }
         }
 
         public static void ClearPhoto(Settings s, string p)
@@ -104,8 +192,14 @@ namespace FusionDesk
             s.Put("look." + p + ".photo", "");
             s.Save();
             Forget();
-            try { if (name.Length > 0) File.Delete(Path.Combine(Settings.Dir, name)); } catch { }
-            try { if (name.Length > 0) File.Delete(Path.Combine(s.BackupFolder, name)); } catch { }
+            if (name.Length > 0) Delete(s, name);
+        }
+
+        /// <summary>Removes a background file from the settings folder, and its copy from the backup folder.</summary>
+        static void Delete(Settings s, string name)
+        {
+            try { File.Delete(Path.Combine(Settings.Dir, name)); } catch { }
+            try { File.Delete(Path.Combine(s.BackupFolder, name)); } catch { }
         }
 
         /// <summary>A copy of the photo in the backup folder, so that it comes back if the settings folder is lost.</summary>
@@ -119,18 +213,19 @@ namespace FusionDesk
             catch (Exception ex) { Program.Log("LOOK", ex); }
         }
 
-        /// <summary>Drops the decoded photos: the next frame decodes the files again.</summary>
+        /// <summary>Drops the decoded backgrounds: the next frame decodes the files again, and the files are free to change.</summary>
         static void Forget()
         {
             foreach (var b in photos.Values) if (b != null) b.Dispose();
             photos.Clear();
+            clips.Clear();
         }
 
         /// <summary>
-        /// Paints the island's surface inside r: the photo (if any), the tint over it at the opacity, then the style's
-        /// sheen or rim. opacity 0..1 (1 = the colour fully covers the photo).
+        /// Paints the island's surface inside r: the background (if any), the tint over it at the opacity, then the style's
+        /// sheen or rim. opacity 0..1 (1 = the colour fully covers the background).
         /// </summary>
-        public static void Paint(Graphics g, RectangleF r, float radius, Color tint, float opacity, string style, Bitmap photo, Color edge)
+        public static void Paint(Graphics g, RectangleF r, float radius, Color tint, float opacity, string style, Image photo, Color edge)
         {
             opacity = Math.Max(0f, Math.Min(1f, opacity));
             var state = g.Save();
@@ -240,12 +335,73 @@ namespace FusionDesk
             return bmp;
         }
 
-        /// <summary>The photo, scaled to cover r and cropped to its middle.</summary>
-        static void DrawCover(Graphics g, Bitmap img, RectangleF r)
+        /// <summary>The background, scaled to cover r and cropped to its middle.</summary>
+        static void DrawCover(Graphics g, Image img, RectangleF r)
         {
             float k = Math.Max(r.Width / img.Width, r.Height / img.Height);
             float w = r.Width / k, h = r.Height / k;
             g.DrawImage(img, r, new RectangleF((img.Width - w) / 2f, (img.Height - h) / 2f, w, h), GraphicsUnit.Pixel);
+        }
+    }
+
+    /// <summary>
+    /// An animated GIF: the delay of each frame, and the frame that was shown last. Frames are chosen by the time of the
+    /// tick count, so the animation runs at the pace the GIF was made for, whatever the redraws.
+    /// </summary>
+    sealed class GifClip
+    {
+        readonly Image image;
+        readonly int[] delays;   // ms per frame
+        readonly int length;     // ms for the whole animation
+        readonly int start;      // Environment.TickCount when the animation began
+        int shown = -1;
+
+        public GifClip(Image image, int frames)
+        {
+            this.image = image;
+            delays = new int[frames];
+            for (int i = 0; i < frames; i++) delays[i] = 100;
+            try
+            {
+                // PropertyTagFrameDelay (0x5100): one 4-byte number per frame, in 1/100 s
+                var item = image.GetPropertyItem(0x5100);
+                for (int i = 0; i < frames && (i + 1) * 4 <= item.Value.Length; i++)
+                {
+                    int cs = BitConverter.ToInt32(item.Value, i * 4);
+                    delays[i] = cs <= 1 ? 100 : cs * 10;   // browsers show a delay of 0 or 1 as 100 ms
+                }
+            }
+            catch (Exception) { }
+            int total = 0;
+            foreach (int d in delays) total += d;
+            length = total;
+            start = Environment.TickCount;
+        }
+
+        /// <summary>The frame that is due at this tick count.</summary>
+        int FrameAt(int ticks)
+        {
+            int t = (ticks - start) % length;
+            if (t < 0) t += length;
+            int acc = 0;
+            for (int i = 0; i < delays.Length; i++)
+            {
+                acc += delays[i];
+                if (t < acc) return i;
+            }
+            return delays.Length - 1;
+        }
+
+        /// <summary>True when the frame due at this tick count is not the one shown.</summary>
+        public bool IsDue(int ticks) { return FrameAt(ticks) != shown; }
+
+        /// <summary>Shows the frame that is due at this tick count.</summary>
+        public void Show(int ticks)
+        {
+            int f = FrameAt(ticks);
+            if (f == shown) return;
+            image.SelectActiveFrame(FrameDimension.Time, f);
+            shown = f;
         }
     }
 }

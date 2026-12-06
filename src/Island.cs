@@ -20,7 +20,8 @@ namespace FusionDesk
         const int MenuW = 600, MenuH = 430;                          // logical px of the start menu
         const int Cols = 8, PinRows = 2, AllRows = 3, PerPage = Cols * AllRows;
         const int RunMax = 8, ResultRows = 7;                        // running windows, search rows
-        const int ViewPinned = 0, ViewAll = 1, ViewLook = 2;
+        const int ViewPinned = 0, ViewAll = 1, ViewLook = 2, ViewGallery = 3;
+        const int GalleryPerPage = Gallery.PerPage;   // thumbnails on one page of the gallery
 
         readonly Settings S;
         readonly MediaService M;
@@ -31,9 +32,20 @@ namespace FusionDesk
         bool radiosStarted;
 
         float cw, ch, tw, th;
+        float vw, vh;                        // the speed of the size (the spring preset)
         int mode = Collapsed;
+        DateTime lastActive = DateTime.Now;   // the last time the island had something to show or the pointer was on it
+        const double IdleAfterSeconds = 20;   // idle this long (and nothing playing): the island shrinks to a dot
+        const int IdleDotW = 70, IdleDotH = 14;
+        /// <summary>The island is the idle dot: no content is drawn in it.</summary>
+        bool IdleDot { get { return mode == Collapsed && th <= Gfx.Sf(IdleDotH) + 0.5f; } }
         bool inGame, menuOpen, leaveArmed;
         int menuView = ViewPinned, menuPage;
+        string galleryFor;                   // the profile whose background the gallery sets
+        int galleryTab;                      // the gallery's tab: 0 = Photos, 1 = GIFs
+        bool galleryGrid;                    // false: the tab's overview; true: its thumbnails (View all)
+        int galleryPage;
+        List<string> galleryItems = new List<string>();
         DateTime notifyUntil = DateTime.MinValue, lastRender = DateTime.MinValue, lastFsCheck = DateTime.MinValue,
                  hoverSince = DateTime.MinValue, menuLeftAt = DateTime.MinValue, runningAt = DateTime.MinValue,
                  queryChangedAt = DateTime.MinValue, lastKeyAt = DateTime.MinValue, pendingPowerAt = DateTime.MinValue;
@@ -50,6 +62,13 @@ namespace FusionDesk
         DateTime flyLeftAt = DateTime.MinValue;
         bool calOpen;                       // the calendar under the date: opened by a click on the date
         float calA;                         // how far the calendar is open, 0..1
+
+        // the widgets: their cards hang under the expanded island, opened by the row "Widgets" in its right column
+        readonly List<Widget> widgets;      // the island's widgets; their switches in the settings window choose which show
+        bool widgetsFlyOpen, widgetsReading;  // the cards are open; the devices are read while they are
+        float widgetsFlyA;                  // how far the cards are open, 0..1
+        DateTime widgetsFlyLeftAt = DateTime.MinValue;
+        const int WidgetColW = 264;         // logical px of one card (one column of the cards)
         DateTime calMonth;                  // the first day of the month the calendar shows
         RectangleF dateBox;                 // the date in island coordinates, as the expanded panel last drew it
         bool? hasBattery;
@@ -144,14 +163,15 @@ namespace FusionDesk
             Gfx.Setup(Measure);
         }
 
-        public Island(Settings s, MediaService m)
+        public Island(Settings s, MediaService m, List<Widget> widgets)
         {
-            S = s; M = m;
+            S = s; M = m; this.widgets = widgets;
             FW = Gfx.S(MenuW + 40); FH = Gfx.S(MenuH + 30);
             Size = new Size(FW, FH);
             TopMost = true;
             Reposition();
             cw = tw = Gfx.Sf(150); ch = th = PillH();
+            ReadVolume();   // the level is known before the first wheel notch
             anim.Interval = 15;
             anim.Tick += delegate { Step(); };
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += delegate { Reposition(); };
@@ -366,7 +386,8 @@ namespace FusionDesk
 
             var screenPill = new RectangleF(Left + pill.X, Top + pill.Y, pill.Width, pill.Height);
             screenPill.Inflate(Gfx.Sf(4), Gfx.Sf(4));
-            bool over = screenPill.Contains(Cursor.Position) || (statsFlyOpen && Hovered(StatsFlyZone())) || (calOpen && Hovered(CalZone()));
+            bool over = screenPill.Contains(Cursor.Position) || (statsFlyOpen && Hovered(StatsFlyZone())) || (calOpen && Hovered(CalZone()))
+                || (widgetsFlyOpen && Hovered(WidgetsFlyZone()));
             if (dragTrans) over = true;   // the transparency bar keeps the island open while it is dragged
 
             // the start menu closes 1.5 s after the pointer leaves the island, unless the user is typing (then it waits
@@ -397,6 +418,8 @@ namespace FusionDesk
             else hoverSince = DateTime.MinValue;
             bool dwelled = hoverSince != DateTime.MinValue && (now - hoverSince).TotalMilliseconds > 350;
             bool hover = over && (!inGame || dwelled);
+            bool playingNow = info != null && info.Playing;
+            if (over || playingNow || menuOpen || dropOver || timerOpen || (now < noticeUntil && !inGame)) lastActive = now;
 
             if (menuOpen) { mode = MenuMode; tw = Gfx.Sf(MenuW); th = Gfx.Sf(MenuH); }
             else if (dropOver) { mode = Notify; tw = Gfx.Sf(360); th = Gfx.Sf(64); }   // the drop hint has the size of a notice
@@ -404,18 +427,28 @@ namespace FusionDesk
             else if (now < noticeUntil && !inGame) { mode = Notify; tw = Gfx.Sf(360); th = Gfx.Sf(64); }   // a notice shows even under the pointer
             else if (hover) { mode = Expanded; tw = Gfx.Sf(540); th = Gfx.Sf(190); }
             else if (now < notifyUntil) { mode = Notify; tw = Gfx.Sf(360); th = Gfx.Sf(64); }
-            else { mode = Collapsed; tw = CollapsedWidth(info); th = PillH(); }
+            else if (S.GetBool("island.idledot", true) && !playingNow && !inGame && (now - lastActive).TotalSeconds > IdleAfterSeconds)
+            {
+                mode = Collapsed; tw = Gfx.Sf(IdleDotW); th = Gfx.Sf(IdleDotH);   // idle: a small dot, the time fades out
+            }
+            else
+            {
+                mode = Collapsed; tw = CollapsedWidth(info); th = PillH();
+                if (NightNow(now)) { tw *= NightScale; th *= NightScale; }   // at night the collapsed island is a little smaller
+            }
 
-            bool flyMoving = UpdateStatsFlyout(now) | UpdateTrayFade() | UpdateWheelFade() | UpdateCalFade();
+            bool flyMoving = UpdateStatsFlyout(now) | UpdateWidgetsFlyout(now) | UpdateTrayFade() | UpdateWheelFade() | UpdateCalFade();
             bool effectsMoving = UpdateEffects();
             float dw = tw - cw, dh = th - ch;
-            bool animating = Math.Abs(dw) > 0.5f || Math.Abs(dh) > 0.5f || flyMoving || effectsMoving;
-            if (animating) { cw += dw * 0.2f; ch += dh * 0.2f; }
-            else { cw = tw; ch = th; }
+            bool animating = Math.Abs(dw) > 0.5f || Math.Abs(dh) > 0.5f || Math.Abs(vw) > 0.3f || Math.Abs(vh) > 0.3f || flyMoving || effectsMoving;
+            if (animating) StepSize(AnimPreset, ref cw, ref ch, ref vw, ref vh, tw, th);
+            else { cw = tw; ch = th; vw = vh = 0f; }
 
             double since = (now - lastRender).TotalMilliseconds;
             bool live = mode != Collapsed || (info != null && info.Playing);
-            if (animating || (live && since > 33) || since > 1000) Render();
+            // an animated GIF behind the island moves at its own pace: the island is drawn again when its next frame is due
+            bool gifDue = Look.GifFrameDue(S, Look.ProfileOf(inGame));
+            if (animating || (live && since > 33) || (gifDue && since > 15) || since > 1000) Render();
         }
 
         float CollapsedWidth(MediaSnapshot info)
@@ -920,10 +953,19 @@ namespace FusionDesk
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
-            if (!trayOpen || trayPickPath != null || !WinRect(trayRectL).Contains(e.Location)) return;
-            int most = Math.Max(0, TrayRows().Count - TrayVisible);
-            trayScroll = Math.Max(0, Math.Min(most, trayScroll - e.Delta / 120));
-            lastRender = DateTime.MinValue;
+            // the open tray list scrolls with the wheel
+            if (trayOpen && trayPickPath == null && WinRect(trayRectL).Contains(e.Location))
+            {
+                int most = Math.Max(0, TrayRows().Count - TrayVisible);
+                trayScroll = Math.Max(0, Math.Min(most, trayScroll - e.Delta / 120));
+                lastRender = DateTime.MinValue;
+                return;
+            }
+            // over the collapsed or expanded island the wheel changes the volume, 5 % a notch; a notice does not stop it
+            if (mode == MenuMode || mode == TimerMode || e.Delta == 0 || !pill.Contains(e.Location)) return;
+            if (volume < 0) { ReadVolume(); return; }   // the level is not known yet: it is read first
+            SetVolume(volume + 0.05f * Math.Sign(e.Delta));
+            Notice("Volume", Math.Round(volume * 100) + " %", 1.5);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -943,7 +985,7 @@ namespace FusionDesk
             if (e.Button == MouseButtons.Left && (dragWheel || dragBright)) { dragWheel = dragBright = false; Capture = false; S.Save(); lastRender = DateTime.MinValue; return; }
             if (e.Button == MouseButtons.Left && dragVolume) { dragVolume = false; Capture = false; return; }
             if (e.Button != MouseButtons.Right) return;
-            // right click on an app tile pins or unpins it; anywhere else it opens FusionDesk's own menu
+            // right click on an app tile pins or unpins it; anywhere else it does nothing (the gear button opens the settings)
             if (OutsideTray(e.Location)) { SetTray(false); return; }
             if (mode == MenuMode)
             {
@@ -951,7 +993,6 @@ namespace FusionDesk
                 for (int i = list.Length - 1; i >= 0; i--)   // the one drawn last is on top
                     if (list[i].Alt != null && list[i].R.Contains(e.Location)) { list[i].Alt(); lastRender = DateTime.MinValue; return; }
             }
-            if (SettingsRequested != null) SettingsRequested(Cursor.Position);
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
@@ -961,7 +1002,7 @@ namespace FusionDesk
             switch (e.KeyCode)
             {
                 case Keys.Escape:
-                    if (query.Length > 0) SetQuery(""); else if (trayOpen) TrayBack(); else if (wheelOpen) SetWheel(false); else if (menuView == ViewLook) ToggleLook(); else CloseMenu(true);
+                    if (query.Length > 0) SetQuery(""); else if (trayOpen) TrayBack(); else if (wheelOpen) SetWheel(false); else if (menuView == ViewLook) ToggleLook(); else if (menuView == ViewGallery) GalleryBack(); else CloseMenu(true);
                     break;
                 case Keys.Back:
                     if (querySelected) SetQuery("");
@@ -1106,6 +1147,61 @@ namespace FusionDesk
             lastRender = DateTime.MinValue;
         }
 
+        // ---------------- the night and the size presets ----------------
+
+        const float NightScale = 0.85f;                  // the collapsed island at night, in its size
+        const int NightFromDefault = 22, NightToDefault = 7;
+
+        /// <summary>The size animation: default, spring, shutter or fade (the Appearance animation chips in the settings).</summary>
+        string AnimPreset { get { return S.Get("island.anim", "default"); } }
+
+        /// <summary>Night mode (its switch in the settings): from the night hours the island is darker, and smaller when collapsed.</summary>
+        bool NightNow(DateTime now)
+        {
+            return S.GetBool("island.night", false) &&
+                InNightHours(S.GetInt("island.night.from", NightFromDefault), S.GetInt("island.night.to", NightToDefault), now.Hour);
+        }
+
+        /// <summary>Whether an hour is in the night window. The window may cross midnight: from 22 to 7 is 22, 23, 0 ... 6.</summary>
+        internal static bool InNightHours(int from, int to, int hour)
+        {
+            if (from == to) return false;
+            return from < to ? hour >= from && hour < to : hour >= from || hour < to;
+        }
+
+        /// <summary>One frame of the island's size towards the target. The preset decides how it gets there.</summary>
+        internal static void StepSize(string preset, ref float w, ref float h, ref float vw, ref float vh, float tw, float th)
+        {
+            float dw = tw - w, dh = th - h;
+            switch (preset)
+            {
+                case "spring":
+                    // a damped spring: it overshoots by a few per cent and settles in about a fifth of a second
+                    vw = vw * 0.56f + dw * 0.10f;
+                    vh = vh * 0.56f + dh * 0.10f;
+                    w += vw;
+                    h += vh;
+                    break;
+                case "shutter":
+                    // the height opens or closes first; the width follows once the height is nearly there
+                    h += dh * 0.28f;
+                    if (Math.Abs(dh) <= Gfx.Sf(3)) w += dw * 0.28f;
+                    break;
+                case "fade":
+                    // a slow, even glide: the size and the content change gently
+                    w += dw * 0.08f;
+                    h += dh * 0.08f;
+                    break;
+                default:
+                    w += dw * 0.2f;
+                    h += dh * 0.2f;
+                    break;
+            }
+        }
+
+        /// <summary>Redraws the island at once, for example when a setting changed.</summary>
+        public void Redraw() { lastRender = DateTime.MinValue; }
+
         // ---------------- rendering ----------------
 
         void Render()
@@ -1133,8 +1229,9 @@ namespace FusionDesk
                 float opacity = (100 - Look.Transparency(S, prof)) / 100f;
                 if (inGame && !big) opacity *= 0.56f;   // the small island in a game has always been more see-through
                 Look.Paint(g, pill, radius, Look.Tint(S, prof), opacity, Look.Style(S, prof), Look.Photo(S, prof), Accent);
+                if (NightNow(DateTime.Now)) Gfx.FillRound(g, pill, radius, Color.FromArgb(110, 0, 0, 0));   // night: a darker island
                 contentAlpha = 1f - Math.Min(1f, Math.Abs(cw - tw) / Gfx.Sf(50) + Math.Abs(ch - th) / Gfx.Sf(30));
-                if (contentAlpha > 0.02f)
+                if (contentAlpha > 0.02f && !IdleDot)
                 {
                     using (var clip = Gfx.Round(pill, radius)) g.SetClip(clip);
                     g.TranslateTransform(pill.X, pill.Y);
@@ -1152,6 +1249,14 @@ namespace FusionDesk
                 {
                     g.TranslateTransform(pill.X, pill.Y);
                     DrawStatsFlyout(g, statsFlyA);
+                    g.ResetTransform();
+                }
+
+                // the widgets' cards hang below the island too
+                if (widgetsFlyA > 0.01f)
+                {
+                    g.TranslateTransform(pill.X, pill.Y);
+                    DrawWidgetsFlyout(g, widgetsFlyA);
                     g.ResetTransform();
                 }
 
@@ -1309,6 +1414,7 @@ namespace FusionDesk
             SwitchRow(g, rx, Gfx.Sf(54), colW, "Show system load", Gfx.Semi(13), master, true, a, delegate { ShowSystem = !ShowSystem; });
             DrawStatsArrow(g, a, master);
             DrawTransparency(g, a);
+            if (WidgetsOn().Count > 0) DrawWidgetsRow(g, a);
         }
 
         // expanded panel: the right column, in island coordinates (cw is the island's current width)
@@ -1448,6 +1554,109 @@ namespace FusionDesk
                 string id = items[i][0];
                 var r = new RectangleF(i % 2 == 0 ? x0 : x1, y + (i / 2) * (chipH + gap), w, chipH);
                 Chip(g, r, items[i][1], Item(id), interactive, a, delegate { Toggle(id); });
+            }
+        }
+
+        // ---------------- widgets: the cards under the expanded island ----------------
+
+        /// <summary>The widgets that are on, in their order.</summary>
+        List<Widget> WidgetsOn()
+        {
+            var on = new List<Widget>();
+            foreach (var w in widgets) if (w.Enabled2) on.Add(w);
+            return on;
+        }
+
+        /// <summary>A widget's switch changed in the settings window: the island is drawn again.</summary>
+        public void WidgetsChanged() { lastRender = DateTime.MinValue; }
+
+        /// <summary>The row "Widgets" under the transparency bar. Hovering it opens the cards.</summary>
+        RectangleF WidgetsRowRect() { return new RectangleF(ExpColX, Gfx.Sf(150), ExpColW, Gfx.Sf(22)); }
+
+        /// <summary>The cards: one column for each widget that is on, centred under the island, as tall as the tallest.</summary>
+        RectangleF WidgetsFlyRect()
+        {
+            var on = WidgetsOn();
+            float h = 0;
+            foreach (var w in on) h = Math.Max(h, w.ContentHeight);
+            float width = Gfx.Sf(WidgetColW) * on.Count;
+            return new RectangleF((cw - width) / 2f, ch + Gfx.Sf(6), width, h);
+        }
+
+        /// <summary>Where the pointer keeps the cards open: the cards and the gap above them.</summary>
+        RectangleF WidgetsFlyZone()
+        {
+            var f = WidgetsFlyRect();
+            return RectangleF.FromLTRB(f.Left, ch - Gfx.Sf(4), f.Right, f.Bottom);
+        }
+
+        /// <summary>
+        /// Opens the cards while the pointer is on the row or on the cards (a short grace period lets it cross the gap), and
+        /// fades them in and out. The devices are read only while the cards are open. Returns true while it is still moving.
+        /// </summary>
+        bool UpdateWidgetsFlyout(DateTime now)
+        {
+            bool any = WidgetsOn().Count > 0;
+            if (mode != Expanded || menuOpen || calOpen || !any) widgetsFlyOpen = false;
+            else if (contentAlpha > 0.5f && (Hovered(WidgetsRowRect()) || (widgetsFlyOpen && Hovered(WidgetsFlyZone()))))
+            {
+                widgetsFlyOpen = true; widgetsFlyLeftAt = DateTime.MinValue;
+            }
+            else if (widgetsFlyOpen)
+            {
+                if (widgetsFlyLeftAt == DateTime.MinValue) widgetsFlyLeftAt = now;
+                if ((now - widgetsFlyLeftAt).TotalMilliseconds > 350) widgetsFlyOpen = false;
+            }
+
+            if (widgetsFlyOpen != widgetsReading)
+            {
+                widgetsReading = widgetsFlyOpen;
+                foreach (var w in widgets)
+                {
+                    var battery = w as BatteryWidget;
+                    if (battery != null) battery.SetReading(widgetsReading);
+                }
+            }
+
+            float target = widgetsFlyOpen ? 1f : 0f, d = target - widgetsFlyA;
+            if (menuOpen) { widgetsFlyA = 0f; return false; }
+            if (Math.Abs(d) > 0.01f) { widgetsFlyA += d * 0.35f; return true; }
+            widgetsFlyA = target;
+            return false;
+        }
+
+        /// <summary>The row "Widgets" with its arrow, under the transparency bar.</summary>
+        void DrawWidgetsRow(Graphics g, float a)
+        {
+            var r = WidgetsRowRect();
+            if (Hovered(r)) Gfx.FillRound(g, r, Gfx.Sf(8), Gfx.A(Color.FromArgb(30, 255, 255, 255), a));
+            Gfx.TextIn(g, "Widgets", Gfx.Semi(13), Gfx.A(Color.White, a),
+                new RectangleF(r.X + Gfx.Sf(2), r.Y, r.Width - Gfx.Sf(30), r.Height), StringAlignment.Near, StringAlignment.Center);
+            Gfx.TextIn(g, ((char)0xE76C).ToString(), Gfx.Icon(13), Gfx.A(Color.White, a),
+                new RectangleF(r.Right - Gfx.Sf(26), r.Y, Gfx.Sf(26), r.Height), StringAlignment.Center, StringAlignment.Center);
+        }
+
+        /// <summary>The cards: the widgets that are on, one column each, drawn by the widgets themselves.</summary>
+        void DrawWidgetsFlyout(Graphics g, float a)
+        {
+            var box = WidgetsFlyRect();
+            string prof = Look.ProfileOf(inGame);
+            Look.Paint(g, box, Gfx.Sf(16), Look.Tint(S, prof), (100 - Look.Transparency(S, prof)) / 100f * a,
+                Look.Style(S, prof), Look.Photo(S, prof), Accent);
+            if (a < 0.6f) return;   // the text comes in once the cards are mostly there
+            var on = WidgetsOn();
+            float colW = Gfx.Sf(WidgetColW);
+            for (int i = 0; i < on.Count; i++)
+            {
+                var state = g.Save();
+                g.TranslateTransform(box.X + i * colW, box.Y);
+                on[i].PaintTo(g, colW);
+                g.Restore(state);
+                if (i > 0)
+                {
+                    using (var pen = new Pen(Gfx.A(Color.FromArgb(40, 255, 255, 255), a), 1f))
+                        g.DrawLine(pen, box.X + i * colW, box.Y + Gfx.Sf(12), box.X + i * colW, box.Bottom - Gfx.Sf(12));
+                }
             }
         }
 
@@ -1667,12 +1876,239 @@ namespace FusionDesk
                 new RectangleF(right - Px(60), Px(306), Px(60), Px(14)), StringAlignment.Far, StringAlignment.Center);
             Gfx.Bar(g, TransBarPage(), v / (float)Look.MaxTransparency, Gfx.A(BarColour(tint), a));
 
-            // a photo behind the colour
+            // a photo behind the colour: its state, and the gallery where it is chosen
+            string bgKind = Look.KindOf(S, p);
             Gfx.TextIn(g, "Background photo", Gfx.F(11, FontStyle.Regular), dim, new RectangleF(pad, Px(344), Px(100), Px(26)), StringAlignment.Near, StringAlignment.Center);
-            TextButton(g, new RectangleF(pad + Px(104), Px(344), Px(150), Px(26)), "Choose photo…", a, true, delegate { ChoosePhoto(p); });
-            TextButton(g, new RectangleF(pad + Px(262), Px(344), Px(130), Px(26)), "Remove photo", a,
-                S.Get("look." + p + ".photo", "").Length > 0,
-                delegate { Look.ClearPhoto(S, p); lastRender = DateTime.MinValue; });
+            Gfx.TextIn(g, bgKind == "gif" ? "Animated GIF" : bgKind == "photo" ? "Still photo" : "None", Gfx.F(11, FontStyle.Regular), Gfx.A(Color.White, a),
+                new RectangleF(pad + Px(104), Px(344), Px(200), Px(26)), StringAlignment.Near, StringAlignment.Center);
+            TextButton(g, new RectangleF(right - Px(132), Px(344), Px(132), Px(26)), "Gallery ›", a, true, delegate { OpenGallery(p); });
+        }
+
+        // ---------------- gallery: the pictures and GIFs for the backgrounds ----------------
+
+        /// <summary>
+        /// Opens the gallery for the profile that asks for it: on the GIFs tab when that profile's background is an animated GIF,
+        /// else on Photos. It opens at the tab's overview.
+        /// </summary>
+        void OpenGallery(string p)
+        {
+            galleryFor = p;
+            galleryGrid = false;
+            galleryPage = 0;
+            galleryTab = Look.KindOf(S, p) == "gif" ? 1 : 0;
+            LoadGallery();
+            menuView = ViewGallery;
+            lastRender = DateTime.MinValue;
+        }
+
+        /// <summary>Back from the gallery: to the tab's overview from its thumbnails, else to the appearance page.</summary>
+        void GalleryBack()
+        {
+            if (galleryGrid) galleryGrid = false;
+            else menuView = ViewLook;
+            lastRender = DateTime.MinValue;
+        }
+
+        /// <summary>Shows a tab of the gallery (0 = Photos, 1 = GIFs) and reads its files afresh. The view stays as it is.</summary>
+        void SetGalleryTab(int tab)
+        {
+            galleryTab = tab;
+            galleryPage = 0;
+            LoadGallery();
+        }
+
+        /// <summary>The folder of the current tab, made when it is missing.</summary>
+        string GalleryFolder()
+        {
+            string folder = Gallery.TabFolder(S, galleryTab == 1);
+            try { System.IO.Directory.CreateDirectory(folder); }
+            catch (Exception ex) { Program.Log("GALLERY", ex); }
+            return folder;
+        }
+
+        /// <summary>Reads the files of the current tab. The thumbnails are dropped, so that changed files show as they are.</summary>
+        void LoadGallery()
+        {
+            galleryItems = Gallery.Items(GalleryFolder(), galleryTab == 1);
+            Gallery.ForgetThumbs();
+            lastRender = DateTime.MinValue;
+        }
+
+        /// <summary>Removes the background of the profile that opened the gallery ("No background"), and goes back to the appearance page.</summary>
+        void RemoveBackground()
+        {
+            Look.ClearPhoto(S, galleryFor);
+            menuView = ViewLook;
+            galleryGrid = false;
+            Notice("Background", "Background removed.", 3);
+            lastRender = DateTime.MinValue;
+        }
+
+        /// <summary>
+        /// Makes a file of the gallery the background of the profile that opened it, and goes back to the appearance page. A file
+        /// that cannot be a background stays in the gallery, and a notice says why.
+        /// </summary>
+        void PickFromGallery(string path)
+        {
+            try
+            {
+                Gallery.Apply(S, galleryFor, path);
+                Notice("Background", "Background set from the gallery.", 3);
+                menuView = ViewLook;
+                galleryGrid = false;
+            }
+            catch (System.IO.InvalidDataException ex) { Notice("Background", ex.Message, 6); }
+            catch (Exception ex) { Program.Log("GALLERY", ex); Notice("Background", "Could not use this picture.", 6); }
+            lastRender = DateTime.MinValue;
+        }
+
+        /// <summary>
+        /// Asks for pictures, or GIFs, several at once, and copies them into the current tab's folder. The dialog is owned by the
+        /// island, and the menu stays open meanwhile.
+        /// </summary>
+        void AddToGallery()
+        {
+            bool gifs = galleryTab == 1;
+            dialogOpen = true;
+            try
+            {
+                using (var dlg = new OpenFileDialog
+                {
+                    Title = gifs ? "Add GIFs to the gallery" : "Add pictures to the gallery",
+                    Filter = gifs ? "GIF|*.gif" : "Pictures|*.jpg;*.jpeg;*.png;*.bmp",
+                    Multiselect = true
+                })
+                {
+                    if (dlg.ShowDialog(this) == DialogResult.OK)
+                    {
+                        int added, skipped;
+                        Gallery.Add(dlg.FileNames, GalleryFolder(), gifs, out added, out skipped);
+                        Notice("Gallery", AddedText(added, skipped, gifs ? "GIFs" : "Photos"), 5);
+                        LoadGallery();
+                    }
+                }
+            }
+            catch (Exception ex) { Program.Log("GALLERY", ex); Notice("Gallery", "Could not add these files.", 6); }
+            finally { dialogOpen = false; }
+            Native.ActivateWindow(Handle);
+            Focus();
+            lastRender = DateTime.MinValue;
+        }
+
+        /// <summary>The notice after files were added to a tab: how many went in, and how many were left out.</summary>
+        static string AddedText(int added, int skipped, string tab)
+        {
+            string text = added > 0 ? "Added " + added + " to " + tab : "Nothing added to " + tab;
+            if (skipped > 0) text += ". Left out " + skipped + " that cannot be used";
+            return text + ".";
+        }
+
+        /// <summary>Opens the current tab's folder in Explorer, so that files can be put into it.</summary>
+        void OpenGalleryFolder()
+        {
+            try { System.Diagnostics.Process.Start("explorer.exe", "\"" + GalleryFolder() + "\""); }
+            catch (Exception ex) { Program.Log("GALLERY", ex); }
+        }
+
+        /// <summary>
+        /// The gallery page. Its top row has the way back, the two tabs (Photos and GIFs) and "No background". The overview of a
+        /// tab shows its first four pictures, and has the buttons that add files and show them all ("View all"). The thumbnails
+        /// show eight to a page; a click on one makes it the background of the profile that opened the gallery.
+        /// </summary>
+        void DrawGalleryPage(Graphics g, float a)
+        {
+            float pad = Px(16), right = Px(MenuW) - pad, rowH = Px(26);
+            Color dim = Gfx.A(Dim, a);
+            bool gifs = galleryTab == 1;
+            string folder = Gallery.TabFolder(S, gifs);
+            int pages = Math.Max(1, (galleryItems.Count + GalleryPerPage - 1) / GalleryPerPage);
+            if (galleryPage >= pages) galleryPage = pages - 1;
+            if (galleryPage < 0) galleryPage = 0;
+
+            // the top row: the way back, the tabs, and no background
+            float row1 = Px(128), row2 = Px(160);
+            TextButton(g, new RectangleF(pad, row1, Px(120), rowH), galleryGrid ? "‹ Gallery" : "‹ Appearance", a, true,
+                delegate { GalleryBack(); });
+            Chip(g, new RectangleF(pad + Px(130), row1, Px(90), rowH), "Photos", !gifs, true, a, delegate { SetGalleryTab(0); });
+            Chip(g, new RectangleF(pad + Px(226), row1, Px(90), rowH), "GIFs", gifs, true, a, delegate { SetGalleryTab(1); });
+            TextButton(g, new RectangleF(right - Px(132), row1, Px(132), rowH), "No background", a,
+                Look.KindOf(S, galleryFor) != "none", delegate { RemoveBackground(); });
+
+            // the second row: adding files and opening the folder, then "View all", or the paging of the thumbnails
+            TextButton(g, new RectangleF(pad, row2, Px(120), rowH), "Add files…", a, true, delegate { AddToGallery(); });
+            TextButton(g, new RectangleF(pad + Px(128), row2, Px(120), rowH), "Open folder", a, true, delegate { OpenGalleryFolder(); });
+            if (galleryGrid)
+            {
+                float nx = right - Px(24), lx = nx - Px(44);
+                IconButton(g, (char)0xE76C, nx, row2, Px(24), a, galleryPage < pages - 1, delegate { galleryPage++; lastRender = DateTime.MinValue; });
+                Gfx.TextIn(g, (galleryPage + 1) + " / " + pages, Gfx.F(11, FontStyle.Regular), dim,
+                    new RectangleF(lx, row2, Px(40), rowH), StringAlignment.Center, StringAlignment.Center);
+                IconButton(g, (char)0xE76B, lx - Px(24), row2, Px(24), a, galleryPage > 0, delegate { galleryPage--; lastRender = DateTime.MinValue; });
+            }
+            else
+                TextButton(g, new RectangleF(right - Px(132), row2, Px(132), rowH), "View all ›", a, true,
+                    delegate { galleryGrid = true; galleryPage = 0; lastRender = DateTime.MinValue; });
+
+            if (!galleryGrid)
+            {
+                // the overview: the first four pictures of the tab, a click on one makes it the background; then the folder and
+                // what the tab takes
+                float thumbW = Px(128), thumbH = Px(70), thumbGap = Px(10), thumbTop = Px(200), thumbX = pad + Px(10);
+                if (galleryItems.Count == 0)
+                    Gfx.TextIn(g, "Nothing here yet. Add files to fill this tab.", Gfx.F(12, FontStyle.Regular), dim,
+                        new RectangleF(pad, thumbTop, right - pad, thumbH), StringAlignment.Center, StringAlignment.Center);
+                for (int i = 0; i < 4 && i < galleryItems.Count; i++)
+                    DrawGalleryItem(g, new RectangleF(thumbX + i * (thumbW + thumbGap), thumbTop, thumbW, thumbH), galleryItems[i], a);
+                Gfx.TextIn(g, folder, Gfx.F(10, FontStyle.Regular), dim, new RectangleF(pad, Px(280), right - pad, Px(16)),
+                    StringAlignment.Near, StringAlignment.Center);
+                Gfx.TextIn(g, gifs
+                        ? "Up to 8 MB and 2048 px. Click a GIF to make it the background. View all › shows every GIF."
+                        : "JPEG, PNG or BMP. Click a picture to make it the background. View all › shows every picture.",
+                    Gfx.F(10, FontStyle.Regular), dim, new RectangleF(pad, Px(304), right - pad, Px(36)),
+                    StringAlignment.Near, StringAlignment.Near);
+                return;
+            }
+
+            // the thumbnails: four to a row, two rows to a page
+            float tileW = Px(128), tileH = Px(70), gap = Px(10), gridTop = Px(200), gridX = pad + Px(10);
+            if (galleryItems.Count == 0)
+                Gfx.TextIn(g, "Nothing here yet. Add files, or put them into this folder yourself.", Gfx.F(12, FontStyle.Regular), dim,
+                    new RectangleF(pad, gridTop, right - pad, 2 * tileH + gap), StringAlignment.Center, StringAlignment.Center);
+            int start = galleryPage * GalleryPerPage;
+            for (int i = 0; i < GalleryPerPage && start + i < galleryItems.Count; i++)
+            {
+                var r = new RectangleF(gridX + (i % 4) * (tileW + gap), gridTop + (i / 4) * (tileH + gap), tileW, tileH);
+                DrawGalleryItem(g, r, galleryItems[start + i], a);
+            }
+            Gfx.TextIn(g, Gallery.ShortPath(folder), Gfx.F(10, FontStyle.Regular), Gfx.A(Color.FromArgb(120, 255, 255, 255), a),
+                new RectangleF(pad, Px(356), right - pad, Px(16)), StringAlignment.Near, StringAlignment.Center);
+        }
+
+        /// <summary>One thumbnail of the gallery: the picture, with a mark for GIFs. A click makes it the background.</summary>
+        void DrawGalleryItem(Graphics g, RectangleF r, string path, float a)
+        {
+            float radius = Px(8);
+            bool hov = Hovered(r);
+            using (var shape = Gfx.Round(r, radius))
+            {
+                var state = g.Save();
+                g.SetClip(shape, CombineMode.Replace);
+                Image img = Gallery.Thumb(path, (int)r.Width, (int)r.Height);
+                if (img != null) Gallery.DrawCover(g, img, r);
+                else Gfx.FillRound(g, r, radius, Gfx.A(Color.FromArgb(40, 255, 255, 255), a));
+                g.Restore(state);
+            }
+            if (hov)
+                using (var shape = Gfx.Round(r, radius))
+                using (var pen = new Pen(Gfx.A(Color.White, a), Px(2)))
+                    g.DrawPath(pen, shape);
+            if (path.EndsWith(".gif", StringComparison.OrdinalIgnoreCase))
+            {
+                var tag = new RectangleF(r.Right - Px(34), r.Bottom - Px(18), Px(28), Px(14));
+                Gfx.FillRound(g, tag, Px(4), Gfx.A(Color.FromArgb(170, 0, 0, 0), a));
+                Gfx.TextIn(g, "GIF", Gfx.F(8, FontStyle.Bold), Gfx.A(Color.White, a), tag, StringAlignment.Center, StringAlignment.Center);
+            }
+            AddHit(r, delegate { PickFromGallery(path); });
         }
 
         // ---------------- appearance page: the colour wheel and the brightness ----------------
@@ -1840,28 +2276,6 @@ namespace FusionDesk
             lastRender = DateTime.MinValue;
         }
 
-        /// <summary>Asks for a picture and makes it the profile's background. The dialog is owned by the island, and the menu stays open meanwhile.</summary>
-        void ChoosePhoto(string p)
-        {
-            dialogOpen = true;
-            try
-            {
-                using (var dlg = new OpenFileDialog
-                {
-                    Title = "Photo for the island background",
-                    Filter = "Pictures" + "|*.jpg;*.jpeg;*.png;*.bmp|" + "All files" + "|*.*"
-                })
-                {
-                    if (dlg.ShowDialog(this) == DialogResult.OK) Look.SetPhoto(S, p, dlg.FileName);
-                }
-            }
-            catch (Exception ex) { Program.Log("LOOK", ex); }
-            finally { dialogOpen = false; }
-            Native.ActivateWindow(Handle);
-            Focus();
-            lastRender = DateTime.MinValue;
-        }
-
         // ---------------- start menu: drawing ----------------
 
         static float Px(float v) { return Gfx.Sf(v); }
@@ -1981,6 +2395,7 @@ namespace FusionDesk
         void DrawAppArea(Graphics g, float a)
         {
             if (menuView == ViewLook) { DrawLookPage(g, a); return; }
+            if (menuView == ViewGallery) { DrawGalleryPage(g, a); return; }
             float pad = Px(16), gap = Px(6), tileW = (Px(MenuW) - 2 * pad - 7 * gap) / 8f, tileH = Px(62), rowH = tileH + gap;
             float top = Px(156), right = Px(MenuW) - pad;
             Color dim = Gfx.A(Dim, a);

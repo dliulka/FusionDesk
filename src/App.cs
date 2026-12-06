@@ -85,7 +85,7 @@ namespace FusionDesk
         }
     }
 
-    class FusionContext : ApplicationContext
+    class FusionContext : ApplicationContext, ISettingsHost
     {
         readonly Settings settings;
         readonly TaskbarManager taskbar;
@@ -95,10 +95,12 @@ namespace FusionDesk
         readonly NotifyIcon tray = new NotifyIcon();
         readonly System.Windows.Forms.Timer sysTimer = new System.Windows.Forms.Timer();
         ContextMenuStrip mainMenu;
+        SettingsWindow settingsWindow;
 
-        /// <summary>The choices of the island submenus: each one's setting, default and value, so that the one in use is marked.</summary>
-        readonly List<ToolStripMenuItem> islandChoices = new List<ToolStripMenuItem>();
-        class IslandChoiceTag { public string Key; public int Def, Value; }
+        /// <summary>The newer release that GitHub reported (its tag, for example v1.0.4); null while this program is the newest.</summary>
+        string updateTag;
+        ToolStripMenuItem updateItem;
+        System.Windows.Forms.Timer updateTimer;
 
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -113,24 +115,21 @@ namespace FusionDesk
             taskbar = new TaskbarManager(settings);
             if (settings.GetBool("taskbar.enabled", true)) taskbar.Start();
 
+            // the widgets are cards of the island: they have no windows of their own on the desktop
             widgets.Add(new DiskWidget(settings));
-            foreach (var w in widgets)
-            {
-                if (w.Enabled2) { w.Show(); w.RenderNow(); }
-            }
+            widgets.Add(new BatteryWidget(settings));
 
-            island = new Island(settings, media);
+            island = new Island(settings, media, widgets);
             AppMenu.CachedApps();   // starts reading the app list in the background
             if (settings.GetBool("island.enabled", true)) island.SetEnabled(true);
-            // the island's gear button and right click open the same menu as the tray icon
-            island.SettingsRequested += delegate (Point p) { mainMenu.Show(p); };
+            // the gear button on the island opens the settings window
+            island.SettingsRequested += delegate { OpenSettings(); };
             SystemBar.Apply(settings, settings.GetBool("bar.hide", true));
 
             sysTimer.Interval = 1000;
             sysTimer.Tick += delegate
             {
                 SysMonitor.Update();
-                foreach (var w in widgets) if (w.Visible) w.RenderNow();
                 if (settings.GetBool("bar.hide", true)) SystemBar.Enforce();
             };
             sysTimer.Start();
@@ -153,190 +152,94 @@ namespace FusionDesk
                 tray.Text = "FusionDesk: default settings";
                 tray.ShowBalloonTip(8000, "Settings not found", "There is no settings file and no backup. The program has started with the default settings.", ToolTipIcon.Warning);
             }
-            else tray.ShowBalloonTip(2500, "FusionDesk is running", "Taskbar, widgets and Dynamic Island. Settings: right-click the icon.", ToolTipIcon.Info);
+            else tray.ShowBalloonTip(2500, "FusionDesk is running", "Taskbar, widgets and Dynamic Island. Settings: the gear on the island.", ToolTipIcon.Info);
+
+            // the update check: about 40 s after the start, then once a day; it asks GitHub on a background thread
+            updateTimer = new System.Windows.Forms.Timer { Interval = 40000 };
+            updateTimer.Tick += delegate { updateTimer.Interval = 24 * 60 * 60 * 1000; StartUpdateCheck(); };
+            updateTimer.Start();
+            tray.BalloonTipClicked += delegate { if (updateTag != null) OpenUpdatePage(); };
         }
 
         ContextMenuStrip BuildMenu()
         {
+            // The tray menu is short: the settings are in the settings window, opened with the gear on the island.
             var menu = new ContextMenuStrip();
-            var title = new ToolStripMenuItem("FusionDesk") { Enabled = false };
-            menu.Items.Add(title);
+            menu.Items.Add(new ToolStripMenuItem("FusionDesk " + AppInfo.Version) { Enabled = false });
+
+            // the update offer: hidden until GitHub has a newer release, then it opens the download page
+            updateItem = new ToolStripMenuItem("Update available") { Visible = false };
+            updateItem.Click += delegate { OpenUpdatePage(); };
+            menu.Items.Add(updateItem);
             menu.Items.Add(new ToolStripSeparator());
 
-            // ---- Bottom taskbar: hidden by default, the island replaces it ----
-            var barHide = new ToolStripMenuItem("Hide the Windows bottom bar (the island replaces it)");
-            barHide.Click += delegate
-            {
-                bool hide = !settings.GetBool("bar.hide", true);
-                settings.SetBool("bar.hide", hide);
-                SystemBar.Apply(settings, hide);
-            };
-            menu.Items.Add(barHide);
-            menu.Items.Add(new ToolStripSeparator());
-
-            // ---- Taskbar ----
-            var tb = new ToolStripMenuItem("Taskbar");
-            var tbOn = new ToolStripMenuItem("Turn on styling");
-            tbOn.Click += delegate
-            {
-                bool on = !settings.GetBool("taskbar.enabled", true);
-                settings.SetBool("taskbar.enabled", on);
-                if (on) taskbar.Start(); else taskbar.Stop();
-            };
-            tb.DropDownItems.Add(tbOn);
-            tb.DropDownItems.Add(new ToolStripSeparator());
-            var modeItems = new List<ToolStripMenuItem>();
-            for (int i = 0; i < TaskbarManager.Modes.Length; i++)
-            {
-                string m = TaskbarManager.Modes[i];
-                var it = new ToolStripMenuItem(TaskbarManager.ModeNames[i]) { Tag = m };
-                it.Click += delegate { taskbar.Mode = m; };
-                modeItems.Add(it);
-                tb.DropDownItems.Add(it);
-            }
-            tb.DropDownItems.Add(new ToolStripSeparator());
-
-            var maxMenu = new ToolStripMenuItem("When a window is maximised");
-            var maxItems = new List<ToolStripMenuItem>();
-            var same = new ToolStripMenuItem("As usual") { Tag = "same" };
-            same.Click += delegate { taskbar.MaxMode = "same"; };
-            maxItems.Add(same); maxMenu.DropDownItems.Add(same);
-            for (int i = 0; i < TaskbarManager.Modes.Length; i++)
-            {
-                string m = TaskbarManager.Modes[i];
-                var it = new ToolStripMenuItem(TaskbarManager.ModeNames[i]) { Tag = m };
-                it.Click += delegate { taskbar.MaxMode = m; };
-                maxItems.Add(it); maxMenu.DropDownItems.Add(it);
-            }
-            tb.DropDownItems.Add(maxMenu);
-
-            var color = new ToolStripMenuItem("Tint colour…");
-            color.Click += delegate
-            {
-                using (var dlg = new ColorDialog { FullOpen = true, Color = Color.FromArgb(255, taskbar.Tint) })
-                    if (dlg.ShowDialog() == DialogResult.OK) taskbar.Tint = Color.FromArgb(taskbar.Tint.A, dlg.Color);
-            };
-            tb.DropDownItems.Add(color);
-            var opacity = new ToolStripMenuItem("Tint opacity");
-            var opItems = new List<ToolStripMenuItem>();
-            foreach (int pct in new[] { 0, 10, 25, 50, 75, 100 })
-            {
-                int p = pct;
-                var it = new ToolStripMenuItem(p + "%") { Tag = p };
-                it.Click += delegate { taskbar.Tint = Color.FromArgb((int)Math.Round(p * 2.55), taskbar.Tint); };
-                opItems.Add(it); opacity.DropDownItems.Add(it);
-            }
-            tb.DropDownItems.Add(opacity);
-            menu.Items.Add(tb);
-
-            // ---- Widgets ----
-            var wm = new ToolStripMenuItem("Widgets");
-            var widgetItems = new List<ToolStripMenuItem>();
-            foreach (var w in widgets)
-            {
-                var widget = w;
-                var it = new ToolStripMenuItem(w.Title) { Tag = w };
-                it.Click += delegate
-                {
-                    widget.Enabled2 = !widget.Enabled2;
-                    if (widget.Enabled2) { widget.Show(); widget.RenderNow(); } else widget.Hide();
-                };
-                widgetItems.Add(it); wm.DropDownItems.Add(it);
-            }
-            wm.DropDownItems.Add(new ToolStripSeparator());
-            var lockIt = new ToolStripMenuItem("Lock positions");
-            lockIt.Click += delegate { settings.SetBool("widgets.locked", !settings.GetBool("widgets.locked", false)); };
-            wm.DropDownItems.Add(lockIt);
-            var reset = new ToolStripMenuItem("Reset layout");
-            reset.Click += delegate
-            {
-                var wa = Screen.PrimaryScreen.WorkingArea;
-                int y = wa.Top + Gfx.S(250);
-                foreach (var w in widgets)
-                {
-                    w.Location = new Point(wa.Right - w.Width - Gfx.S(24), y);
-                    settings.SetInt("widget." + w.Id + ".x", w.Left);
-                    settings.SetInt("widget." + w.Id + ".y", w.Top);
-                    if (w.Visible) { w.RenderNow(); y += w.Height + Gfx.S(14); }
-                }
-            };
-            wm.DropDownItems.Add(reset);
-            menu.Items.Add(wm);
-
-            // ---- Island ----
-            var isl = new ToolStripMenuItem("Dynamic Island");
-            isl.Click += delegate
-            {
-                bool on = !settings.GetBool("island.enabled", true);
-                settings.SetBool("island.enabled", on);
-                island.SetEnabled(on);
-            };
-            menu.Items.Add(isl);
-            var islSys = new ToolStripMenuItem("System load in the island");
-            islSys.Click += delegate { island.ShowSystem = !island.ShowSystem; };
-            menu.Items.Add(islSys);
-            var winKey = new ToolStripMenuItem("The Win key opens the island's menu");
-            winKey.Click += delegate { island.WinKeyMenu = !island.WinKeyMenu; };
-            menu.Items.Add(winKey);
-
-            // the island's height, its distance from the top and its shift: saved in settings, applied at once
-            var islPos = new ToolStripMenuItem("Island position and height");
-            islPos.DropDownItems.Add(IslandChoice("Height", "island.height", 34, new[] { 26, 34, 42, 50 },
-                new[] { "26 px", "34 px (as before)", "42 px", "50 px" }));
-            islPos.DropDownItems.Add(IslandChoice("Top margin", "island.top", 6, new[] { 0, 6, 16, 30 },
-                new[] { "0 px (at the edge)", "6 px (as before)", "16 px", "30 px" }));
-            islPos.DropDownItems.Add(IslandChoice("Horizontal shift", "island.shift", 0, new[] { -200, 0, 200 },
-                new[] { "Left", "Centred (as before)", "Right" }));
-            menu.Items.Add(islPos);
-
-            var accent = new ToolStripMenuItem("Accent colour…");
-            accent.Click += delegate
-            {
-                using (var dlg = new ColorDialog { FullOpen = true, Color = settings.GetColor("accent", Color.FromArgb(255, 90, 200, 250)) })
-                    if (dlg.ShowDialog() == DialogResult.OK)
-                    {
-                        settings.SetColor("accent", Color.FromArgb(255, dlg.Color));
-                        foreach (var w in widgets) w.RenderNow();
-                    }
-            };
-            menu.Items.Add(accent);
-
-            menu.Items.Add(new ToolStripSeparator());
-            var autostart = new ToolStripMenuItem("Start with Windows");
-            autostart.Click += delegate { SetAutostart(!autostartOn); };
-            menu.Items.Add(autostart);
-            menu.Items.Add("Settings folder", null, delegate
-            {
-                System.IO.Directory.CreateDirectory(Settings.Dir);
-                System.Diagnostics.Process.Start("explorer.exe", Settings.Dir);
-            });
+            menu.Items.Add("Settings…", null, delegate { OpenSettings(); });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Exit", null, delegate { Quit(); });
-
-            menu.Opening += delegate
-            {
-                bool tbEnabled = settings.GetBool("taskbar.enabled", true);
-                tbOn.Checked = tbEnabled;
-                foreach (var it in modeItems) { it.Checked = (string)it.Tag == taskbar.Mode; it.Enabled = tbEnabled; }
-                foreach (var it in maxItems) it.Checked = (string)it.Tag == taskbar.MaxMode;
-                maxMenu.Enabled = color.Enabled = opacity.Enabled = tbEnabled;
-                int alphaPct = (int)Math.Round(taskbar.Tint.A / 2.55);
-                foreach (var it in opItems) it.Checked = (int)it.Tag == alphaPct;
-                foreach (var it in widgetItems) it.Checked = ((Widget)it.Tag).Enabled2;
-                lockIt.Checked = settings.GetBool("widgets.locked", false);
-                isl.Checked = settings.GetBool("island.enabled", true);
-                islSys.Checked = island.ShowSystem;
-                winKey.Checked = island.WinKeyMenu;
-                foreach (var it in islandChoices)
-                {
-                    var c = (IslandChoiceTag)it.Tag;
-                    it.Checked = settings.GetInt(c.Key, c.Def) == c.Value;
-                }
-                autostart.Checked = autostartOn;
-                barHide.Checked = settings.GetBool("bar.hide", true);
-            };
             return menu;
         }
+
+        /// <summary>Opens the settings window. It is made the first time and then reused.</summary>
+        void OpenSettings()
+        {
+            if (settingsWindow == null || settingsWindow.IsDisposed) settingsWindow = new SettingsWindow(settings, widgets, this);
+            settingsWindow.Open();
+        }
+
+        // ---- the settings window (ISettingsHost) ----
+
+        /// <summary>A setting was saved: the program applies it now.</summary>
+        public void Applied(string key)
+        {
+            switch (key)
+            {
+                case "island.enabled": island.SetEnabled(settings.GetBool(key, true)); break;
+                case "island.system": island.ShowSystem = settings.GetBool(key, true); break;
+                case "island.winkey": island.WinKeyMenu = settings.GetBool(key, true); break;
+                case "island.height":
+                case "island.top":
+                case "island.shift": island.ApplyLayout(); break;
+                case "island.night":
+                case "island.anim": island.Redraw(); break;
+                case "bar.hide": SystemBar.Apply(settings, settings.GetBool(key, true)); break;
+                case "taskbar.enabled":
+                    if (settings.GetBool(key, true)) taskbar.Start(); else taskbar.Stop();
+                    break;
+                case "taskbar.mode": taskbar.Mode = settings.Get(key, "clear"); break;
+                case "taskbar.maxmode": taskbar.MaxMode = settings.Get(key, "same"); break;
+                case "accent":
+                    island.WidgetsChanged();   // the island and its cards take the new colour at once
+                    break;
+                default:
+                    // a widget switch: the island shows the cards of the widgets that are on
+                    if (key.StartsWith("widget.", StringComparison.Ordinal)) island.WidgetsChanged();
+                    break;
+            }
+        }
+
+        /// <summary>An action of the settings window that is not a setting.</summary>
+        public void Run(string action)
+        {
+            switch (action)
+            {
+                case "open-folder":
+                    System.IO.Directory.CreateDirectory(Settings.Dir);
+                    System.Diagnostics.Process.Start("explorer.exe", Settings.Dir);
+                    break;
+                case "update": OpenUpdatePage(); break;
+                case "exit": Quit(); break;
+            }
+        }
+
+        /// <summary>Starts FusionDesk with Windows: the logon task (see SetAutostart).</summary>
+        public bool Autostart
+        {
+            get { return autostartOn; }
+            set { SetAutostart(value); }
+        }
+
+        /// <summary>The newer release that GitHub reported, or null while this program is the newest.</summary>
+        public string UpdateTag { get { return updateTag; } }
 
         /// <summary>Whether the logon task exists. Read once at start and changed only by SetAutostart (no process per menu opening).</summary>
         bool autostartOn;
@@ -538,26 +441,38 @@ namespace FusionDesk
                 if (k != null) k.DeleteValue("FusionDesk", false);
         }
 
-        /// <summary>One island setting as a submenu of choices. Each choice saves the setting and applies the island's layout at once.</summary>
-        ToolStripMenuItem IslandChoice(string title, string key, int def, int[] values, string[] names)
-        {
-            var sub = new ToolStripMenuItem(title);
-            for (int i = 0; i < values.Length; i++)
-            {
-                int v = values[i];
-                var it = new ToolStripMenuItem(names[i]) { Tag = new IslandChoiceTag { Key = key, Def = def, Value = v } };
-                it.Click += delegate { settings.SetInt(key, v); island.ApplyLayout(); };
-                islandChoices.Add(it);
-                sub.DropDownItems.Add(it);
-            }
-            return sub;
-        }
-
         /// <summary>Whether the normal profile's photo file is there, as the settings name it.</summary>
         static bool PhotoFileExists(Settings s)
         {
             string photo = s.Get("look.normal.photo", "");
             return photo.Length > 0 && System.IO.File.Exists(System.IO.Path.Combine(Settings.Dir, photo));
+        }
+
+        /// <summary>Asks GitHub for a newer release, on a background thread. The setting is read here, on the UI thread.</summary>
+        void StartUpdateCheck()
+        {
+            if (!settings.GetBool("update.check", true)) return;
+            var ui = SynchronizationContext.Current;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string tag = UpdateCheck.NewerTag();
+                if (tag != null && ui != null) ui.Post(delegate { OfferUpdate(tag); }, null);
+            });
+        }
+
+        /// <summary>A newer release exists: the menu gets an item for it, and the tray shows a message that opens its page.</summary>
+        void OfferUpdate(string tag)
+        {
+            updateTag = tag;
+            updateItem.Text = "Update available: " + tag;
+            updateItem.Visible = true;
+            if (settingsWindow != null) settingsWindow.Reflow();
+            tray.ShowBalloonTip(10000, "FusionDesk update", "Version " + tag + " is available. Click here to open the download page.", ToolTipIcon.Info);
+        }
+
+        void OpenUpdatePage()
+        {
+            System.Diagnostics.Process.Start(UpdateCheck.Page);
         }
 
         void Quit()

@@ -12,7 +12,7 @@ $refs = @(
     "$fw\System.dll", "$fw\System.Drawing.dll", "$fw\System.Windows.Forms.dll",
     "$fw\System.Runtime.dll", "$fw\System.Runtime.WindowsRuntime.dll",
     "$wmd\Windows.Foundation.winmd", "$wmd\Windows.Media.winmd", "$wmd\Windows.Storage.winmd",
-    "$wmd\Windows.Devices.winmd", "$fw\System.Data.dll"
+    "$wmd\Windows.Devices.winmd", "$wmd\Windows.System.winmd", "$fw\System.Data.dll"
 ) | ForEach-Object { "/r:$_" }
 
 $src = Get-ChildItem (Join-Path $root 'src') -Filter *.cs | ForEach-Object { $_.FullName }
